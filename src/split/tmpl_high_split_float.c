@@ -26,7 +26,7 @@
  *  Function Name:                                                            *
  *      tmpl_Float_High_Split                                                 *
  *  Purpose:                                                                  *
- *      Returns the input "x" rounded to its higher order bits.               *
+ *      Returns the input x rounded to its higher order bits.                 *
  *  Arguments:                                                                *
  *      x (const float):                                                      *
  *          A real number.                                                    *
@@ -35,7 +35,7 @@
  *          want the higher 24 - n bits to be returned, assuming float has    *
  *          23 bits in the mantissa.                                          *
  *  Output:                                                                   *
- *      xhi (float):                                                          *
+ *      x_hi (float):                                                         *
  *          The high part of x.                                               *
  *  Called Functions:                                                         *
  *      None.                                                                 *
@@ -44,14 +44,18 @@
  *                                                                            *
  *          xhi = (splitter * x) - ((splitter * x) - x)                       *
  *                                                                            *
- *      If (computer) arithmetic were associative, this would cancel yielding *
- *      xhi = x. Since (computer) arithmetic is not associative, this has the *
- *      effect of zeroing out the lower bits of x.                            *
+ *      If (floating-point) arithmetic were associative, this would cancel    *
+ *      yielding x_hi = x. Since (floating-point) arithmetic is not           *
+ *      associative, this has the effect of rounding off the lower bits of x. *
  *  Notes:                                                                    *
- *      1.) Depending on compiler and architecture we may need to declare     *
- *          certain variables as volatile. Failure to do so results in a poor *
- *          split. If this function fails to produce a correct split, set     *
- *          USE_VOLATILE to true when building libtmpl.                       *
+ *      1.) Floating-point barriers are used to guard against aggressive      *
+ *          optimizations. On most architectures, and with most modern        *
+ *          compilers, this will produce a no-op meaning there is no harm to  *
+ *          performance. On some architectures these barriers will produce a  *
+ *          move operation, which minimally impacts performance. On compilers *
+ *          that do not support barriers, the volatile keyword is used which  *
+ *          greatly impacts performance. GCC, Clang, MSVC, and many other     *
+ *          compilers do no need to use the volatile keyword.                 *
  *  References:                                                               *
  *      1.) Hida, Y., Li, X., Bailey, D. (May 2008).                          *
  *          Library for Double-Double and Quad-Double Arithmetic              *
@@ -64,10 +68,12 @@
  *                                DEPENDENCIES                                *
  ******************************************************************************
  *  1.) tmpl_config.h:                                                        *
- *          Contains several configuration macros.                            *
- *  2.) tmpl_float_barrier.h:                                                 *
+ *          Contains the TMPL_ALWAYS_INLINE macro.                            *
+ *  2.) tmpl_attributes.h:                                                    *
+ *          Provides optional C23 attributes for optimization.                *
+ *  3.) tmpl_float_barrier.h:                                                 *
  *          Provides macros to protect against aggressive optimizations.      *
- *  3.) tmpl_split.h:                                                         *
+ *  4.) tmpl_split.h:                                                         *
  *          Function prototype / forward declaration provided here.           *
  ******************************************************************************
  *  Author:     Ryan Maguire                                                  *
@@ -77,10 +83,15 @@
  ******************************************************************************
  *  2026/07/07: Ryan Maguire                                                  *
  *      Merged inline and non-inline versions, added float barrier.           *
+ *  2026/12/01: Ryan Maguire                                                  *
+ *      Removed TMPL_VOLATILE dependency.                                     *
  ******************************************************************************/
 
-/*  TMPL_ALWAYS_INLINE and TMPL_VOLATILE macros found here.                   */
+/*  TMPL_ALWAYS_INLINE macro found here.                                      */
 #include <libtmpl/include/tmpl_config.h>
+
+/*  Macros providing C23 attributes (for optimization) are found here.        */
+#include <libtmpl/include/tmpl_attributes.h>
 
 /*  Macros preventing aggressive compiler optimizations given here.           */
 #include <libtmpl/include/tmpl_float_barrier.h>
@@ -90,18 +101,17 @@
 
 /*  Function for splitting a float into two parts.                            */
 TMPL_FLOATING_POINT_GUARD_BEGIN
+TMPL_CONST_FUNC
 TMPL_ALWAYS_INLINE
 float
 tmpl_Float_High_Split(const float x, const float splitter)
+TMPL_UNSEQUENCED
 {
-    /*  For compilers / architectures where the barrier macro has no effect,  *
-     *  the product variable needs to be declared volatile to correctly       *
-     *  perform the split. TMPL_VOLATILE expands to volatile on such systems, *
-     *  and nothing otherwise.                                                */
-    TMPL_VOLATILE float prod;
-
-    /*  The remaining variables do not need a volatile qualifier.             */
-    float diff, result;
+    /*  Variables for the split. We will use floating-point barriers to guard *
+     *  them against aggressive optimizations that may ruin the split. On     *
+     *  most architectures and with modern compilers these barriers produce a *
+     *  no-op and do not harm the performance.                                */
+    float prod, diff, result;
 
     /*  Scaling the input rounds off the lower order bits.                    */
     prod = x * splitter;

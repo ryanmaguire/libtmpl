@@ -26,30 +26,37 @@
  *  Function Name:                                                            *
  *      tmpl_LDouble_Even_High_Split                                          *
  *  Purpose:                                                                  *
- *      Returns the input "x" rounded to its higher order bits.               *
+ *      Returns the input x rounded to its higher order bits. The split is    *
+ *      performed evenly down the middle so that x_hi and x_lo both have the  *
+ *      same number of bits of x.                                             *
  *  Arguments:                                                                *
  *      x (const long double):                                                *
  *          A real number.                                                    *
  *  Output:                                                                   *
- *      xhi (long double):                                                    *
+ *      x_hi (long double):                                                   *
  *          The high part of x.                                               *
  *  Called Functions:                                                         *
- *      None.                                                                 *
+ *      src/split/                                                            *
+ *          tmpl_Double_High_Split:                                           *
+ *              Performs a general split and returns the high part.           *
  *  Method:                                                                   *
  *      For all implementations besides double-double, we have:               *
  *                                                                            *
- *          xhi = (splitter * x) - ((splitter * x) - x)                       *
+ *          x_hi = (splitter * x) - ((splitter * x) - x)                      *
  *                                                                            *
- *      If (computer) arithmetic were associative, this would cancel yielding *
- *      xhi = x. Since (computer) arithmetic is not associative, this has the *
- *      effect of zeroing out the lower bits of x.                            *
+ *      If (floating-point) arithmetic were associative, this would cancel    *
+ *      yielding x_hi = x. Since (floating-point) arithmetic is not           *
+ *      associative, this has the effect of zeroing out the lower bits of x.  *
+ *      The value of splitter is chosen so that the split is performed evenly *
+ *      down the middle. The exact value is 2^N + 1 where N is given by:      *
+ *                                                                            *
+ *          long double       |  N                                            *
+ *          ----------------------                                            *
+ *          64-bit double     | 27                                            *
+ *          80-bit extended   | 32                                            *
+ *          128-bit quadruple | 57                                            *
  *                                                                            *
  *      For double-double, we cast to double and return (as a long double).   *
- *  Notes:                                                                    *
- *      1.) Depending on compiler and architecture we may need to declare     *
- *          certain variables as volatile. Failure to do so results in a poor *
- *          split. If this function fails to produce a correct split, set     *
- *          USE_VOLATILE to true when building libtmpl.                       *
  *  References:                                                               *
  *      1.) Hida, Y., Li, X., Bailey, D. (May 2008).                          *
  *          Library for Double-Double and Quad-Double Arithmetic              *
@@ -62,12 +69,10 @@
  *                                DEPENDENCIES                                *
  ******************************************************************************
  *  1.) tmpl_config.h:                                                        *
- *          Contains the TMPL_ALWAYS_INLINE and TMPL_VOLATILE macros.         *
- *  2.) tmpl_float_barrier.h:                                                 *
- *          Provides macros to protect against aggressive optimizations.      *
- *  3.) tmpl_split.h:                                                         *
- *          Function prototype / forward declaration provided here.           *
- *  4.) tmpl_cast.h:                                                          *
+ *          Contains the TMPL_ALWAYS_INLINE macro.                            *
+ *  2.) tmpl_attributes.h:                                                    *
+ *          Provides optional C23 attributes for optimization.                *
+ *  3.) tmpl_cast.h:                                                          *
  *          Provides the TMPL_CAST macro for C vs. C++ compatibility.         *
  ******************************************************************************
  *  Author:     Ryan Maguire                                                  *
@@ -77,22 +82,25 @@
  ******************************************************************************
  *  2026/07/07: Ryan Maguire                                                  *
  *      Merged inline and non-inline versions, added float barrier.           *
+ *  2026/12/01: Ryan Maguire                                                  *
+ *      Made this function call the general splitting function. Removed       *
+ *      TMPL_VOLATILE.                                                        *
  ******************************************************************************/
 
-/*  TMPL_ALWAYS_INLINE and TMPL_VOLATILE macros found here.                   */
+/*  TMPL_ALWAYS_INLINE macro found here.                                      */
 #include <libtmpl/include/tmpl_config.h>
 
-/*  Macros preventing aggressive compiler optimizations given here.           */
-#include <libtmpl/include/tmpl_float_barrier.h>
+/*  Macros providing C23 attributes (for optimization) are found here.        */
+#include <libtmpl/include/tmpl_attributes.h>
 
 /*  Function prototype found here.                                            */
 #include <libtmpl/include/tmpl_split.h>
 
 /*  Following Schewchuk's paper, the split is 2^{1 + floor(p / 2)} + 1, where *
- *  p is the number of bits in the mantissa. Thus xhi and xlo have floor(p/2) *
- *  bits each. It is possible that p = 1 + 2 * floor(p / 2), in which case    *
- *  one might ask "what happens to the last bit?" This is recovered by the    *
- *  sign of xlo.                                                              */
+ *  p is the number of bits in the mantissa. Thus x_hi and x_lo both have     *
+ *  floor(p / 2) bits each. It is possible that p = 1 + 2 * floor(p / 2), in  *
+ *  which case one might ask "what happens to the last bit?" This is          *
+ *  recovered by the sign of x_lo.                                            */
 #if TMPL_LDOUBLE_TYPE == TMPL_LDOUBLE_64_BIT
 
 /*  52-bit mantissa. The splitting factor is 2^27 + 1.                        */
@@ -119,9 +127,11 @@
 #if TMPL_LDOUBLE_TYPE == TMPL_LDOUBLE_DOUBLEDOUBLE
 
 /*  Function for splitting a long double. The high part is returned.          */
+TMPL_CONST_FUNC
 TMPL_ALWAYS_INLINE
 long double
 tmpl_LDouble_Even_High_Split(const long double x)
+TMPL_UNSEQUENCED
 {
     /*  We just need to cast to double since double-double is already split.  */
     const double x_double = TMPL_CAST(x, double);
@@ -133,51 +143,19 @@ tmpl_LDouble_Even_High_Split(const long double x)
 #else
 
 /*  Function for splitting a long double evenly down the middle.              */
-TMPL_FLOATING_POINT_GUARD_BEGIN
+TMPL_CONST_FUNC
 TMPL_ALWAYS_INLINE
 long double
 tmpl_LDouble_Even_High_Split(const long double x)
+TMPL_UNSEQUENCED
 {
-    /*  For compilers / architectures where the barrier macro has no effect,  *
-     *  the product variable needs to be declared volatile to correctly       *
-     *  perform the split. TMPL_VOLATILE expands to volatile on such systems, *
-     *  and nothing otherwise.                                                */
-    TMPL_VOLATILE long double prod;
-
-    /*  The remaining variables do not need a volatile qualifier.             */
-    long double diff, result;
-
     /*  The splitting factor saved as a variable.                             */
     const long double splitter = TMPL_LDOUBLE_SPLITTER;
 
-    /*  Scaling the input by the factor rounds off the lower order bits.      */
-    prod = x * splitter;
-
-    /*  x * splitter - x may be treated as a single FMA instruction, yielding *
-     *  1 round instead of 2. This ruins the split, guard against this.       */
-    TMPL_LDOUBLE_BARRIER(prod);
-
-    /*  Remove the lower order bits of the product, which are the higher      *
-     *  order bits of the input.                                              */
-    diff = prod - x;
-
-    /*  (x * splitter) - ((x * splitter) - x) simplifies to x if the compiler *
-     *  aggressively reorders operations. Prevent this with a barrier.        */
-    TMPL_LDOUBLE_BARRIER(prod);
-
-    /*  prod now has the higher order bits of x times a scale factor, and     *
-     *  diff has only the scale factor. Subtracting recovers the higher order *
-     *  bits of the input.                                                    */
-    result = prod - diff;
-
-    /*  A final barrier to separate the end of this function from any calling *
-     *  functions. This is necessary since this function will likely be       *
-     *  inlined when link-time optimization is enabled.                       */
-    TMPL_LDOUBLE_BARRIER(result);
-    return result;
+    /*  Use the general splitting function and return.                        */
+    return tmpl_LDouble_High_Split(x, splitter);
 }
-TMPL_FLOATING_POINT_GUARD_END
-/*  End of tmpl_Double_Even_High_Split.                                       */
+/*  End of tmpl_LDouble_Even_High_Split.                                      */
 
 #endif
 /*  End of double-double vs. everything else.                                 */

@@ -26,32 +26,29 @@
  *  Function Name:                                                            *
  *      tmpl_Float_Even_High_Split                                            *
  *  Purpose:                                                                  *
- *      Returns the input "x" rounded to its higher order bits. The split     *
- *      is done "evenly" down the middle so that xhi and xlo both have the    *
+ *      Returns the input x rounded to its higher order bits. The split is    *
+ *      performed evenly down the middle so that x_hi and x_lo both have the  *
  *      same number of bits of x.                                             *
  *  Arguments:                                                                *
  *      x (const float):                                                      *
  *          A real number.                                                    *
  *  Output:                                                                   *
- *      xhi (float):                                                          *
+ *      x_hi (float):                                                         *
  *          The high part of x.                                               *
  *  Called Functions:                                                         *
- *      None.                                                                 *
+ *      src/split/                                                            *
+ *          tmpl_Float_High_Split:                                            *
+ *              Performs a general split and returns the high part.           *
  *  Method:                                                                   *
- *      Assuming IEEE-754 format, we have:                                    *
+ *      Assuming IEEE-754 format, we set splitter = 2^12 + 1 and compute:     *
  *                                                                            *
- *          xhi = (splitter * x) - ((splitter * x) - x)                       *
+ *          x_hi = (splitter * x) - ((splitter * x) - x)                      *
  *                                                                            *
- *      where splitter = 2^12 + 1. If (computer) arithmetic were associative, *
- *      this would cancel yielding xhi = x. Since (computer) arithmetic is    *
- *      not associative, this has the effect of zeroing out the lower bits    *
- *      of x. In particular, if float has a 23-bit mantissa, xhi has the      *
+ *      If (floating-point) arithmetic were associative, this would cancel    *
+ *      yielding x_hi = x. Since (floating-point) arithmetic is not           *
+ *      associative, this has the effect of zeroing out the lower bits of x.  *
+ *      In particular, if float has a 23-bit mantissa, then x_hi has the      *
  *      upper 12 bits stored in it, correctly rounded.                        *
- *  Notes:                                                                    *
- *      1.) Depending on compiler and architecture we may need to declare     *
- *          certain variables as volatile. Failure to do so results in a poor *
- *          split. If this function fails to produce a correct split, set     *
- *          USE_VOLATILE to true when building libtmpl.                       *
  *  References:                                                               *
  *      1.) Hida, Y., Li, X., Bailey, D. (May 2008).                          *
  *          Library for Double-Double and Quad-Double Arithmetic              *
@@ -64,10 +61,12 @@
  *                                DEPENDENCIES                                *
  ******************************************************************************
  *  1.) tmpl_config.h:                                                        *
- *          Contains several configuration macros.                            *
- *  2.) tmpl_float_barrier.h:                                                 *
- *          Provides macros to protect against aggressive optimizations.      *
- *  3.) tmpl_split.h:                                                         *
+ *          Contains the TMPL_ALWAYS_INLINE macro.                            *
+ *  2.) tmpl_attributes.h:                                                    *
+ *          Provides optional C23 attributes for optimization.                *
+ *  3.) tmpl_attributes.h:                                                    *
+ *          Provides optional C23 attributes for optimization.                *
+ *  4.) tmpl_split.h:                                                         *
  *          Function prototype / forward declaration provided here.           *
  ******************************************************************************
  *  Author:     Ryan Maguire                                                  *
@@ -76,61 +75,32 @@
  *                              Revision History                              *
  ******************************************************************************
  *  2026/07/07: Ryan Maguire                                                  *
- *      Merged inline and non-inline versions, added float barrier.           *
+ *      Merged inline and non-inline versions, added asm versions.            *
+ *  2026/12/01: Ryan Maguire                                                  *
+ *      Made this function call the general splitting function. Removed       *
+ *      TMPL_VOLATILE.                                                        *
  ******************************************************************************/
 
-/*  TMPL_ALWAYS_INLINE and TMPL_VOLATILE macros found here.                   */
+/*  TMPL_ALWAYS_INLINE macro found here.                                      */
 #include <libtmpl/include/tmpl_config.h>
 
-/*  Macros preventing aggressive compiler optimizations given here.           */
-#include <libtmpl/include/tmpl_float_barrier.h>
+/*  Macros providing C23 attributes (for optimization) are found here.        */
+#include <libtmpl/include/tmpl_attributes.h>
 
 /*  Function prototype found here.                                            */
 #include <libtmpl/include/tmpl_split.h>
 
 /*  Function for splitting a float evenly down the middle.                    */
-TMPL_FLOATING_POINT_GUARD_BEGIN
+TMPL_CONST_FUNC
 TMPL_ALWAYS_INLINE
 float
 tmpl_Float_Even_High_Split(const float x)
+TMPL_UNSEQUENCED
 {
-    /*  For compilers / architectures where the barrier macro has no effect,  *
-     *  the product variable needs to be declared volatile to correctly       *
-     *  perform the split. TMPL_VOLATILE expands to volatile on such systems, *
-     *  and nothing otherwise.                                                */
-    TMPL_VOLATILE float prod;
-
-    /*  The remaining variables do not need a volatile qualifier.             */
-    float diff, result;
-
     /*  The splitting factor is 2^12 + 1.                                     */
     const float splitter = 4097.0F;
 
-    /*  Scaling the input by 2^12 + 1 rounds off the lower order bits.        */
-    prod = x * splitter;
-
-    /*  x * splitter - x may be treated as a single FMA instruction, yielding *
-     *  1 round instead of 2. This ruins the split, guard against this.       */
-    TMPL_FLOAT_BARRIER(prod);
-
-    /*  Remove the lower order bits of the product, which are the higher      *
-     *  order bits of the input.                                              */
-    diff = prod - x;
-
-    /*  (x * splitter) - ((x * splitter) - x) simplifies to x if the compiler *
-     *  aggressively reorders operations. Prevent this with a barrier.        */
-    TMPL_FLOAT_BARRIER(diff);
-
-    /*  prod now has the higher order bits of x times a scale factor, and     *
-     *  diff has only the scale factor. Subtracting recovers the higher order *
-     *  bits of the input.                                                    */
-    result = prod - diff;
-
-    /*  A final barrier to separate the end of this function from any calling *
-     *  functions. This is necessary since this function will likely be       *
-     *  inlined when link-time optimization is enabled.                       */
-    TMPL_FLOAT_BARRIER(result);
-    return result;
+    /*  Use the general splitting function and return.                        */
+    return tmpl_Float_High_Split(x, splitter);
 }
-TMPL_FLOATING_POINT_GUARD_END
 /*  End of tmpl_Float_Even_High_Split.                                        */
