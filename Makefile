@@ -63,10 +63,9 @@
 #           Enable very aggressive optimizations and use OpenMP to create SIMD
 #           versions of several of libtmpl's functions. This option is only
 #           supported by a few compilers (GCC 15+, for example). It enables
-#           the -ffast-math, -march=native, and -fopenmp-simd flags, and
-#           requires C23 attributes to protect certain functions like 2Sum and
-#           2Prod from these aggressive compiler options. With appropriate
-#           hardware, this option can double the speed of some functions.
+#           the -ffast-math, -march=native, and -fopenmp-simd flags. With
+#           appropriate hardware this option can double the speed of some
+#           functions at the cost of a slight increase in error (1-4 ULP).
 #           Enable with:
 #               make SIMD_FAST_MATH=ON [other-options]
 #           NOTE:
@@ -106,9 +105,8 @@
 #           If you do not wish to use inlined code, set this option. Enable via:
 #               make NO_INLINE=ON [other-options]
 #       ALWAYS_INLINE:
-#           Enable the C23 attributes [[gnu::always_inline]] or
-#           [[clang::always_inline]] for inlined functions. Your compiler
-#           must support C23 attributes if you want to use this.
+#           Enable the always_inline attribute for small functions on
+#           supported compilers.
 #           Enable with:
 #               make ALWAYS_INLINE=ON [other-options]
 #       NATIVE:
@@ -569,19 +567,6 @@ help:
 	@echo "\033[0;91m\t\t\tA modern compiler is required for this option"
 	@echo "\033[0;91m\t\t\tto be useful (GCC 15+, for example), and the"
 	@echo "\033[0;91m\t\t\tOpenMP pragma declare simd must be supported."
-	@echo "\033[0;91m\t\tWARNING:"
-	@echo "\033[0;91m\t\t\tC23 attributes and / or compiler pragmas are"
-	@echo "\033[0;91m\t\t\tused to guard certain functions (like 2Sum)"
-	@echo "\033[0;91m\t\t\tfrom the -ffast-math (or equivalent)"
-	@echo "\033[0;91m\t\t\toptimization. Such aggressive optimizations are"
-	@echo "\033[0;91m\t\t\tneeded to convince GCC to use the SIMD version"
-	@echo "\033[0;91m\t\t\tbut may break other functions. Unit tests show"
-	@echo "\033[0;91m\t\t\tthat these attribute / pragma guards work as"
-	@echo "\033[0;91m\t\t\tintended, but their support is not required by"
-	@echo "\033[0;91m\t\t\tthe C standard. If your compiler does not"
-	@echo "\033[0;91m\t\t\tsupport the C23 standard, and if it does not"
-	@echo "\033[0;91m\t\t\tsupport attributes / pragmas that disable"
-	@echo "\033[0;91m\t\t\toptimizations, do not enable SIMD_FAST_MATH."
 	@echo "\033[0;96m\t\tExample: make SIMD_FAST_MATH=ON"
 	@echo "\033[0;96m\tUSE_OMP:"
 	@echo "\033[0;96m\t\tCompile with OpenMP support."
@@ -600,11 +585,8 @@ help:
 	@echo "\033[0;96m\t\tDo not inline any code."
 	@echo "\033[0;96m\t\tExample: make NO_INLINE=ON"
 	@echo "\033[0;96m\tALWAYS_INLINE:"
-	@echo "\033[0;96m\t\tSet the C23 vendor-specific attributes"
-	@echo "\033[0;96m\t\t[[gnu::always_inline]] or [[clang::always_inline]]"
-	@echo "\033[0;96m\t\tfor inlined functions. Requires C23 support."
-	@echo "\033[0;96m\t\tIgnored by compilers that do not support the"
-	@echo "\033[0;96m\t\talways_inline attribute."
+	@echo "\033[0;96m\t\tEnable the always_inline attribute for small"
+	@echo "\033[0;96m\t\tfunctions on supported compilers."
 	@echo "\033[0;96m\t\tExample: make ALWAYS_INLINE=ON"
 	@echo "\033[0;96m\tNO_IEEE:"
 	@echo "\033[0;96m\t\tDo not probe for IEEE-754 support and instead only"
