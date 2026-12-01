@@ -155,15 +155,18 @@ TMPL_UNSEQUENCED
          *  acos(x) = pi - 2 * asin(z) where z = sqrt((1 + x) / 2). The       *
          *  auxiliary helper function first computes (asin(z) - z) / z. Note, *
          *  this function takes in the square of z, not z.                    */
-        const long double z_sq = 0.5L * (1.0L + x);
-        const long double z = tmpl_LDouble_Sqrt(z_sq);
-        const long double rat = tmpl_LDouble_Arcsin_Aux_Rat_Remez(z_sq);
+        else
+        {
+            const long double z_sq = 0.5L * (1.0L + x);
+            const long double z = tmpl_LDouble_Sqrt(z_sq);
+            const long double rat = tmpl_LDouble_Arcsin_Aux_Rat_Remez(z_sq);
 
-        /*  Subtract off the lower bits of pi / 2 to increase accuracy.       */
-        const long double low_bits = z * rat - tmpl_ldouble_pi_by_two_lo;
+            /*  Subtract off the lower bits of pi / 2 to increase accuracy.   */
+            const long double low_bits = z * rat - tmpl_ldouble_pi_by_two_lo;
 
-        /*  Finish using the reflection formula, acos(x) = pi - 2 * asin(z).  */
-        return tmpl_ldouble_pi_hi - 2.0L * (z + low_bits);
+            /*  Finish using the formula acos(x) = pi - 2 * asin(z).          */
+            return tmpl_ldouble_pi_hi - 2.0L * (z + low_bits);
+        }
     }
 
     /*  For positive x, use acos(x) = 2 * asin(sqrt((1 - x) / 2)).            */
@@ -179,12 +182,15 @@ TMPL_UNSEQUENCED
         }
 
         /*  Compute (asin(z) - z) / z using a Remez approximation.            */
-        const long double z_sq = 0.5L * (1.0L - x);
-        const long double z = tmpl_LDouble_Sqrt(z_sq);
-        const long double rat = tmpl_LDouble_Arcsin_Aux_Rat_Remez(z_sq);
+        else
+        {
+            const long double z_sq = 0.5L * (1.0L - x);
+            const long double z = tmpl_LDouble_Sqrt(z_sq);
+            const long double rat = tmpl_LDouble_Arcsin_Aux_Rat_Remez(z_sq);
 
-        /*  From this, compute 2 * asin(z) and return.                        */
-        return 2.0L * (z + z * rat);
+            /*  From this, compute 2 * asin(z) and return.                    */
+            return 2.0L * (z + z * rat);
+        }
     }
 }
 /*  End of tmpl_LDouble_Arccos_Tail_End.                                      */

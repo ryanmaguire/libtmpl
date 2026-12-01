@@ -154,15 +154,18 @@ TMPL_UNSEQUENCED
          *  acos(x) = pi - 2 * asin(z) where z = sqrt((1 + x) / 2). The       *
          *  auxiliary helper function first computes (asin(z) - z) / z. Note, *
          *  this function takes in the square of z, not z.                    */
-        const double z_sq = 0.5 * (1.0 + x);
-        const double z = tmpl_Double_Sqrt(z_sq);
-        const double rat = tmpl_Double_Arcsin_Aux_Rat_Remez(z_sq);
+        else
+        {
+            const double z_sq = 0.5 * (1.0 + x);
+            const double z = tmpl_Double_Sqrt(z_sq);
+            const double rat = tmpl_Double_Arcsin_Aux_Rat_Remez(z_sq);
 
-        /*  Subtract off the lower bits of pi / 2 to increase accuracy.       */
-        const double low_bits = z * rat - tmpl_double_pi_by_two_lo;
+            /*  Subtract off the lower bits of pi / 2 to increase accuracy.   */
+            const double low_bits = z * rat - tmpl_double_pi_by_two_lo;
 
-        /*  Finish using the reflection formula, acos(x) = pi - 2 * asin(z).  */
-        return tmpl_double_pi_hi - 2.0 * (z + low_bits);
+            /*  Finish using the formula, acos(x) = pi - 2 * asin(z).         */
+            return tmpl_double_pi_hi - 2.0 * (z + low_bits);
+        }
     }
 
     /*  For positive x, use acos(x) = 2 * asin(sqrt((1 - x) / 2)).            */
@@ -177,12 +180,15 @@ TMPL_UNSEQUENCED
         }
 
         /*  Compute (asin(z) - z) / z using a Remez approximation.            */
-        const double z_sq = 0.5 * (1.0 - x);
-        const double z = tmpl_Double_Sqrt(z_sq);
-        const double rat = tmpl_Double_Arcsin_Aux_Rat_Remez(z_sq);
+        else
+        {
+            const double z_sq = 0.5 * (1.0 - x);
+            const double z = tmpl_Double_Sqrt(z_sq);
+            const double rat = tmpl_Double_Arcsin_Aux_Rat_Remez(z_sq);
 
-        /*  From this, compute 2 * asin(z) and return.                        */
-        return 2.0 * (z + z * rat);
+            /*  From this, compute 2 * asin(z) and return.                    */
+            return 2.0 * (z + z * rat);
+        }
     }
 }
 /*  End of tmpl_Double_Arccos_Tail_End.                                       */
