@@ -76,7 +76,6 @@
 #include "tmpl_config_write_use_math.h"
 #include "tmpl_config_write_use_memcpy.h"
 #include "tmpl_config_write_use_restrict.h"
-#include "tmpl_config_write_use_volatile.h"
 #include "tmpl_write_use_simd_fast_math.h"
 
 /*  Function for creating include/tmpl_config.h.                              */
@@ -125,7 +124,6 @@ static int make_config_h(void)
     /*  Macros for use of various C keywords.                                 */
     tmpl_write_use_inline(fp);
     tmpl_write_use_math(fp);
-    tmpl_write_use_volatile(fp);
     tmpl_write_use_restrict(fp);
 
     /*  Macro for using hardware FMA vs. software FMA.                        */

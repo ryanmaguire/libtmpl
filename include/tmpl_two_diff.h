@@ -25,8 +25,7 @@
  *          tmpl_float_barrier.h to protect against aggressive compiler       *
  *          optimizations (associative reordering, FMA contraction, etc.).    *
  *          On some compilers (GCC and Clang, for example), these macros      *
- *          produce no-ops. On others these macros use the volatile keyword   *
- *          to safely carry out the arithmetic.                               *
+ *          produce no-ops.                                                   *
  *                                                                            *
  *      2.) On compilers supporting the restrict keyword, the output          *
  *          variables are declared as restrict pointers. This requires that   *

@@ -21,30 +21,23 @@
  *  Purpose:                                                                  *
  *      Provides 2Sum, Fast2Sum, and other 2Sum-like algorithms.              *
  *  Notes:                                                                    *
- *      1.) Depending on compiler and architecture, local variables may       *
- *          require the volatile keyword to prevent aggressive optimizations. *
- *          Enabling this requires the USE_VOLATILE option to be set to true  *
- *          when compiling libtmpl. Each function uses the TMPL_VOLATILE      *
- *          macro for the necessary variables, which expands to "volatile"    *
- *          if USE_VOLATILE was passed to the build system, and nothing       *
- *          otherwise.                                                        *
+ *      1.) The 2Sum algorithms use the floating-point barriers found in      *
+ *          tmpl_float_barrier.h to protect against aggressive compiler       *
+ *          optimizations (associative reordering, FMA contraction, etc.).    *
+ *          On some compilers (GCC and Clang, for example), these macros      *
+ *          produce no-ops.                                                   *
  *                                                                            *
- *      2.) Compilers that support the C23 standard and implement the         *
- *          gnu::optimize attribute may not need to use the volatile keyword. *
- *          The gnu::optimize("no-associative-math") attribute is applied to  *
- *          each function to ensure correct behavior.                         *
- *                                                                            *
- *      3.) On compilers supporting the restrict keyword, the output          *
+ *      2.) On compilers supporting the restrict keyword, the output          *
  *          variables are declared as restrict pointers. This requires that   *
  *          these variables point to different locations. To properly use the *
  *          various 2Sum functions, this should be true regardless of whether *
  *          or not restrict is supported.                                     *
  *                                                                            *
- *      4.) None of the 2Sum functions check for NULL pointers.               *
+ *      3.) None of the 2Sum functions check for NULL pointers.               *
  *                                                                            *
- *      5.) None of the 2Sum functions check for NaN or infinity.             *
+ *      4.) None of the 2Sum functions check for NaN or infinity.             *
  *                                                                            *
- *      6.) Float, double, and long double versions are provided.             *
+ *      5.) Float, double, and long double versions are provided.             *
  ******************************************************************************
  *                                DEPENDENCIES                                *
  ******************************************************************************
