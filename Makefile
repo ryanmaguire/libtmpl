@@ -165,15 +165,6 @@
 #           memcpy call in many speed tests. If you would like to force
 #           use of the memcpy function, enable this option. Enable with:
 #               make USE_MEMCPY=ON [other-options]
-#       USE_VOLATILE:
-#           Set the TMPL_VOLATILE macro to "volatile" instead of being empty.
-#           This may be necessary for libtmpl's double-double arithmetic
-#           routines to work properly. If your compiler supports C23 attributes
-#           and implements the [[gnu::optimize(...)]] attribute, then you do
-#           not need to enable this option. The necessary functions will set
-#           the "no-associative-math" and "fp-contract=off" options to prevent
-#           aggressive optimizations from ruining them. Enable with:
-#               make USE_VOLATILE=ON [other-options]
 #       EXTRA_FLAGS:
 #           Any extra flags you wish to pass to the C compiler.
 #           For example, with clang you can enable -Weverything via:
@@ -199,7 +190,6 @@ NO_ASM = OFF
 NO_INLINE_ASM = OFF
 USE_FASM = OFF
 USE_MEMCPY = OFF
-USE_VOLATILE = OFF
 
 # Name of the library.
 TARGET_LIB_SHARED = libtmpl.so
@@ -328,11 +318,6 @@ endif
 # Whether or not to try and find fixed-width integer data types.
 ifneq ($(filter $(NO_INT), ON on TRUE true 1),)
 CONFIG_FLAGS += -DTMPL_SET_NO_INT
-endif
-
-# Whether or not to force some computations to use the volatile keyword.
-ifneq ($(filter $(USE_VOLATILE), ON on TRUE true 1),)
-CONFIG_FLAGS += -DTMPL_USE_VOLATILE
 endif
 
 # Commands for compiling a small test program to check for GNU inline assembly.
@@ -620,16 +605,6 @@ help:
 	@echo "\033[0;96m\tUSE_MEMCPY:"
 	@echo "\033[0;96m\t\tUse memcpy for copying data instead of for-loops."
 	@echo "\033[0;96m\t\tExample: make USE_MEMCPY=ON"
-	@echo "\033[0;96m\tUSE_VOLATILE:"
-	@echo "\033[0;96m\t\tMake the macro TMPL_VOLATILE expand to 'volatile'"
-	@echo "\033[0;96m\t\tinstead of nothing. Certain functions like 2Sum"
-	@echo "\033[0;96m\t\tand routines implementing double-double arithmetic"
-	@echo "\033[0;96m\t\tmay need this to protect against compiler"
-	@echo "\033[0;96m\t\toptimizations. This is not required by compilers"
-	@echo "\033[0;96m\t\tthat respect the C standards requirements for"
-	@echo "\033[0;96m\t\tfloating-point arithmetic (GCC, Clang, MSVC), but"
-	@echo "\033[0;96m\t\tit is necessary on other compilers (ICC)."
-	@echo "\033[0;96m\t\tExample: make USE_VOLATILE=ON"
 	@echo "\033[0;96m\tEXTRA_FLAGS:"
 	@echo "\033[0;96m\t\tAdd extra flags for the C compiler."
 	@echo "\033[0;96m\t\tExample: make EXTRA_FLAGS=\"-Wno-float-equal\""

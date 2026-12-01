@@ -85,11 +85,6 @@ option(FASM "Use FASM instead of GAS (Requires fasm installed)" OFF)
 # Use the standard library function memcpy instead of for-loops.
 option(USE_MEMCPY "Use memcpy instead of for-loops" OFF)
 
-# Set the TMPL_VOLATILE macro to "volatile" instead of being empty. This may
-# be necessary for libtmpl's double-double arithmetic routines if your compiler
-# does not implement the C23 [[gnu::optimize(...)]] attribute.
-option(USE_VOLATILE "Set the TMPL_VOLATILE macro to volatile" OFF)
-
 # Enable very aggressive optimizations and use OpenMP to create SIMD versions of
 # several of libtmpl's functions. Only supported by a few compilers (GCC 15+).
 # It enables -ffast-math, -march=native, and -fopenmp-simd, and requires C23
@@ -178,11 +173,6 @@ endif()
 # Disable fixed-width integers if not requested (not recommended).
 if (NO_INT)
     list(APPEND CONFIG_FLAGS TMPL_SET_NO_INT)
-endif()
-
-# Option to set the volatile keyword for certain functions.
-if (USE_VOLATILE)
-    list(APPEND CONFIG_FLAGS TMPL_USE_VOLATILE)
 endif()
 
 # Set the SIMD fast-math config macro. The matching compile and link flags
