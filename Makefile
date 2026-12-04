@@ -466,6 +466,7 @@ $(TARGET_LIB_SHARED): $(OBJS) include/tmpl_config.h
 
 $(TARGET_LIB_STATIC): $(OBJS) include/tmpl_config.h
 	@echo "Building libtmpl.a ..."
+	@rm -f $@
 	@$(AR) rcs $@ $(OBJS)
 
 $(BUILD_DIR)/%.c.o: %.c include/tmpl_config.h
@@ -491,19 +492,19 @@ clean:
 	rm -f $(TARGET_LIB_STATIC)
 
 install:
-	mkdir -p $(prefix)/lib/
-	mkdir -p $(prefix)/include/libtmpl/
-	cp -r ./include $(prefix)/include/libtmpl/
+	mkdir -p "$(prefix)/lib/"
+	mkdir -p "$(prefix)/include/libtmpl/"
+	cp -r ./include "$(prefix)/include/libtmpl/"
 ifneq ("$(wildcard $(TARGET_LIB_SHARED))", "")
-	cp $(TARGET_LIB_SHARED) $(prefix)/lib/$(TARGET_LIB_SHARED)
+	cp $(TARGET_LIB_SHARED) "$(prefix)/lib/$(TARGET_LIB_SHARED)"
 else
-	cp $(TARGET_LIB_STATIC) $(prefix)/lib/$(TARGET_LIB_STATIC)
+	cp $(TARGET_LIB_STATIC) "$(prefix)/lib/$(TARGET_LIB_STATIC)"
 endif
 
 uninstall:
-	rm -rf $(prefix)/include/libtmpl/
-	rm -f $(prefix)/lib/$(TARGET_LIB_SHARED)
-	rm -f $(prefix)/lib/$(TARGET_LIB_STATIC)
+	rm -rf "$(prefix)/include/libtmpl/"
+	rm -f "$(prefix)/lib/$(TARGET_LIB_SHARED)"
+	rm -f "$(prefix)/lib/$(TARGET_LIB_STATIC)"
 
 help:
 	@echo "\033[0;96mBuild and install libtmpl.\n\nExecutive summary:"
