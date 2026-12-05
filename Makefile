@@ -241,7 +241,7 @@ WARNING_FLAGS = -Wall -Wextra -Wpedantic
 
 # Config flags and exclude flags depend on the architecture.
 # We'll set these later when we examine the ARCH variable.
-CONFIG_FLAGS = $(CFLAGS)
+CONFIG_FLAGS =
 
 # If the compiler supports GNU inline assembly, then various .S files in
 # src/assembly/ will be replaced by their .c counterparts (unless NO_INLINE_ASM
@@ -272,7 +272,7 @@ ASM_FLAGS += -fPIC
 endif
 
 # NVIDIA's C compiler (nvc) does not support the -flto flag.
-ifeq ($(notdir $(firstword $(CC))), nvc)
+ifneq ($(filter nvc, $(notdir $(CC))),)
 COMPILER_FLAGS := $(filter-out -flto, $(COMPILER_FLAGS))
 LINKER_FLAGS := $(filter-out -flto, $(LINKER_FLAGS))
 endif
@@ -358,10 +358,12 @@ NATIVE_FLAGS :=
 ifneq ($(filter $(TRUTH_VALUES), $(SIMD_FAST_MATH) $(NATIVE)),)
 NATIVE_FLAGS := $(shell                                                        \
     if printf 'int x;\n' |                                                     \
-        $(CC) -march=native -c -x c - -o /dev/null >/dev/null 2>&1; then       \
+        $(CC) $(CFLAGS) -march=native -c -x c - -o /dev/null >/dev/null 2>&1;  \
+    then                                                                       \
         echo "-march=native";                                                  \
     elif printf 'int x;\n' |                                                   \
-        $(CC) -mcpu=native -c -x c - -o /dev/null >/dev/null 2>&1; then        \
+        $(CC) $(CFLAGS) -mcpu=native -c -x c - -o /dev/null >/dev/null 2>&1;   \
+    then                                                                       \
         echo "-mcpu=native";                                                   \
     fi                                                                         \
 )
@@ -483,7 +485,7 @@ endif
 # The standard CFLAGS environment variable is honored. Add these as well.
 ifneq ($(CFLAGS),)
 COMPILER_FLAGS += $(CFLAGS)
-ASM_FLAGS += $(CFLAGS)
+CONFIG_FLAGS += $(CFLAGS)
 endif
 
 # The LDFLAGS environment variable may also be used.
