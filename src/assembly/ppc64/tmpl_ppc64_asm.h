@@ -21,8 +21,33 @@
 #ifndef TMPL_PPC64_ASM_H
 #define TMPL_PPC64_ASM_H
 
+/*  IBM AIX. Objects are XCOFF, not ELF. GCC and IBM OpenXL C work with this. */
+#if defined(_AIX)
+
+/*  Both compilers define __64BIT__ when 64-bit PowerPC is being used on AIX. */
+#if defined(__64BIT__)
+#define AIX_PTR .llong
+#define AIX_DESC_ALIGN 3
+#else
+#define AIX_PTR .long
+#define AIX_DESC_ALIGN 2
+#endif
+
+#define ASM_BEGIN(func)                 \
+.globl func[DS];                        \
+.globl .func;                           \
+.toc;                                   \
+.csect func[DS], AIX_DESC_ALIGN;        \
+AIX_PTR .func, TOC[tc0], 0;             \
+.csect .text[PR], 5;                    \
+.align 4;                               \
+.func:
+
+/*  XCOFF has no .size, .type, or .note.GNU-stack. ASM_END is empty.          */
+#define ASM_END(func)
+
 /*  IBM PowerPC-64 little endian (ppc64le).                                   */
-#if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#elif __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
 
 #define ASM_BEGIN(func)                 \
 .section ".text";                       \
@@ -65,7 +90,7 @@ func:                                   \
 #endif
 
 #endif
-/*  End of #if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__.                     */
+/*  End of #if defined(_AIX).                                                 */
 
 #endif
 /*  End of include guard.                                                     */
