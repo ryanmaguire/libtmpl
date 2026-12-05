@@ -498,6 +498,7 @@ endif
 ifneq ($(CFLAGS),)
 COMPILER_FLAGS += $(CFLAGS)
 CONFIG_FLAGS += $(CFLAGS)
+ASM_FLAGS += $(CFLAGS)
 endif
 
 # The LDFLAGS environment variable may also be used.
@@ -696,6 +697,6 @@ help:
 	@echo "\033[0;96m\tUSE_MEMCPY:"
 	@echo "\033[0;96m\t\tUse memcpy for copying data instead of for-loops."
 	@echo "\033[0;96m\t\tExample: make USE_MEMCPY=ON"
-	@echo "\033[0;96m\tEXTRA_FLAGS:"
+	@echo "\033[0;96m\tCFLAGS:"
 	@echo "\033[0;96m\t\tAdd extra flags for the C compiler."
-	@echo "\033[0;96m\t\tExample: make EXTRA_FLAGS=\"-Wno-float-equal\""
+	@echo "\033[0;96m\t\tExample: make CFLAGS=\"-Wno-float-equal\"\033[0m"
