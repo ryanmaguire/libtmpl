@@ -444,7 +444,8 @@ endif
 ifdef USE_FASM_ASSEMBLY
 
 FASM_SRCS := $(wildcard $(SRC_DIR)/assembly/fasm/*.fasm)
-EXCLUDE += $(patsubst %_x86_64.fasm, ! -name "*%.c", $(notdir $(FASM_SRCS)))
+ASM_FILTER := $(filter %_x86_64.fasm, $(notdir $(FASM_SRCS)))
+EXCLUDE += $(patsubst %_x86_64.fasm, ! -name "*%.c", $(ASM_FILTER))
 
 # The default is to use assembly code that GCC can understand. LLVM's clang and
 # the Portable C Compiler (PCC) are also able to use this, tested on
@@ -509,9 +510,9 @@ endif
 
 # Filter assembly sources for NO_LONGLONG.
 ifneq ($(filter $(TRUTH_VALUES), $(NO_LONGLONG)),)
-ASM_SRCS := $(filter-out %llong.S, $(ASM_SRCS))
-FASM_SRCS := $(filter-out %llong.fasm, $(FASM_SRCS))
-INLINE_ASM_SRCS := $(filter-out %llong.c, $(INLINE_ASM_SRCS))
+ASM_SRCS := $(filter-out %llong_$(ASM_ARCH).S, $(ASM_SRCS))
+FASM_SRCS := $(filter-out %llong_x86_64.fasm, $(FASM_SRCS))
+INLINE_ASM_SRCS := $(filter-out %llong_$(ASM_ARCH).c, $(INLINE_ASM_SRCS))
 endif
 
 # Filter assembly sources for NO_MATH as well.
