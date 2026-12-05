@@ -59,9 +59,13 @@ option(NO_LONGLONG "Do not build long long functions" OFF)
 # (2x in some cases).
 option(NO_INLINE "Disable inlining" OFF)
 
-# Enable the C23 attributes [[gnu::always_inline]] or [[clang::always_inline]]
-# for inlined functions. Your compiler must support C23 attributes for this.
-option(ALWAYS_INLINE "Force always_inline attributes (requires C23)" OFF)
+# Enable the always_inline attribute for small functions on supported compilers
+# (enabled by default). config.c falls back to plain inline if unsupported.
+option(ALWAYS_INLINE "Force always_inline attributes if supported" ON)
+
+# Enable native CPU instructions (-march=native or -mcpu=native) if the compiler
+# supports them (enabled by default). SIMD_FAST_MATH always enables this.
+option(NATIVE "Enable native CPU instructions if supported" ON)
 
 # Do not use type punning for any functions. Most compilers support
 # type punning, disabling this can produce a serious performance hit
@@ -77,6 +81,12 @@ option(NO_INT "Disable fixed-width integer probing" OFF)
 # and fall back to C code if the architecture is not supported. Many of the
 # assembly functions are significantly faster than their C counterparts.
 option(NO_ASM "Disable all assembly code" OFF)
+
+# Some functions in src/assembly/ have both a .S file and a .c file written with
+# GNU inline assembly. If the compiler supports GNU inline assembly, the .c
+# files are used, since with LTO they can be inlined across translation units.
+# Enable this to use the .S files instead. SIMD_FAST_MATH always uses .S files.
+option(NO_INLINE_ASM "Use .S files instead of GNU inline assembly .c files" OFF)
 
 # Use the Flat Assembly (FASM) instead of the GNU Assembly language (GAS).
 # Benchmarks show FASM is just as fast as GAS, it is worth experiment with.
@@ -116,20 +126,21 @@ endif()
 
 if(TMPL_ARCH MATCHES "amd64|x86_64")
     set(TMPL_ARCH "x86_64")
-elseif(TMPL_ARCH MATCHES "i386|x86")
+elseif(TMPL_ARCH MATCHES "i386|i686|x86")
     set(TMPL_ARCH "i386")
 elseif(TMPL_ARCH MATCHES "aarch64|arm64")
     set(TMPL_ARCH "aarch64")
 elseif(TMPL_ARCH MATCHES "armv7.*")
     set(TMPL_ARCH "armv7l")
-elseif(TMPL_ARCH MATCHES "ppc64le")
-    set(TMPL_ARCH "ppc64le")
+elseif(TMPL_ARCH MATCHES "ppc64|powerpc|chrp")
+    set(TMPL_ARCH "ppc64")
 endif()
 
 message(STATUS "libtmpl detected architecture: ${TMPL_ARCH}")
 
-# Grab all of the C sources.
+# Grab all of the C sources. Files in src/assembly/ are selected further below.
 file(GLOB_RECURSE SOURCES "src/*.c")
+list(FILTER SOURCES EXCLUDE REGEX "/src/assembly/")
 
 set(CONFIG_FLAGS "")
 
@@ -176,7 +187,7 @@ if (NO_INT)
 endif()
 
 # Set the SIMD fast-math config macro. The matching compile and link flags
-# (-ffast-math, -march=native, -fopenmp-simd, -std=c23) are added later in the
+# (-ffast-math, -march=native, -fopenmp-simd) are added later in the
 # compiler-flags section, since they belong to the targets, not to config.c.
 if (SIMD_FAST_MATH)
     list(APPEND CONFIG_FLAGS TMPL_SET_USE_SIMD_FAST_MATH_TRUE)
@@ -204,6 +215,9 @@ add_custom_target(
 # Add the assembly sources next.
 set(ASM_SOURCES "")
 
+# Small test program used to check if GNU inline assembly is supported.
+set(INLINE_ASM_FILE config/tmpl_config_determine_inline_assembly_support.c)
+
 # Assembly code is enabled by default.
 if (NOT NO_ASM)
 
@@ -223,7 +237,7 @@ if (NOT NO_ASM)
 
         set_source_files_properties(${ASM_SOURCES} PROPERTIES LANGUAGE ASM_MASM)
     else()
-        if (FASM)
+        if (FASM AND TMPL_ARCH STREQUAL "x86_64")
             find_program(FASM_EXECUTABLE fasm)
 
             if (NOT FASM_EXECUTABLE)
@@ -254,6 +268,31 @@ if (NOT NO_ASM)
             endforeach()
         else()
             file(GLOB ASM_SOURCES "src/assembly/${TMPL_ARCH}/*.S")
+
+            # SIMD_FAST_MATH adds the SIMD clones and always uses the .S files.
+            # Otherwise, if GNU inline assembly is supported, the .c files in
+            # src/assembly/ replace their .S counterparts (see NO_INLINE_ASM).
+            if (SIMD_FAST_MATH)
+                file(GLOB SIMD_ASM_SOURCES "src/assembly/${TMPL_ARCH}/simd/*.S")
+            elseif (NOT NO_INLINE_ASM)
+                try_compile(
+                    TMPL_HAVE_GNU_ASM ${CMAKE_CURRENT_BINARY_DIR}
+                    ${CMAKE_CURRENT_SOURCE_DIR}/${INLINE_ASM_FILE}
+                )
+
+                if (TMPL_HAVE_GNU_ASM)
+                    file(
+                        GLOB INLINE_ASM_SOURCES "src/assembly/${TMPL_ARCH}/*.c"
+                    )
+
+                    foreach(f ${INLINE_ASM_SOURCES})
+                        string(REGEX REPLACE "\\.c$" ".S" f_asm ${f})
+                        list(REMOVE_ITEM ASM_SOURCES ${f_asm})
+                    endforeach()
+
+                    list(APPEND ASM_SOURCES ${INLINE_ASM_SOURCES})
+                endif()
+            endif()
         endif()
 
         # Exclude corresponding C files.
@@ -262,6 +301,9 @@ if (NOT NO_ASM)
             string(REPLACE "_${TMPL_ARCH}" "" pure_name ${fname})
             list(FILTER SOURCES EXCLUDE REGEX ".*${pure_name}\\.c$")
         endforeach()
+
+        # The SIMD clones do not replace any C files, add them after the loop.
+        list(APPEND ASM_SOURCES ${SIMD_ASM_SOURCES})
     endif()
 
     # Remove the assembly libm files if libtmpl's algorithms are not requested.
@@ -308,14 +350,18 @@ if (NOT MSVC)
     # (rss_ringoccs can see up to 23% speed boosts simply by enabling).
     include(CheckCCompilerFlag)
     check_c_compiler_flag("-march=native" COMPILER_SUPPORTS_MARCH_NATIVE)
+    check_c_compiler_flag("-mcpu=native" COMPILER_SUPPORTS_MCPU_NATIVE)
 
     # Default flags for building libtmpl.
     target_compile_options(tmpl PRIVATE -Wall -Wextra -Wpedantic -fPIC)
 
-    # Check if we can enable -march=native.
-    if(COMPILER_SUPPORTS_MARCH_NATIVE)
+    # Check if we can enable -march=native. Some architectures use -mcpu=native.
+    if(NATIVE AND COMPILER_SUPPORTS_MARCH_NATIVE)
         target_compile_options(tmpl PRIVATE -march=native)
         target_compile_options(tmpl_config_generate PRIVATE -march=native)
+    elseif(NATIVE AND COMPILER_SUPPORTS_MCPU_NATIVE)
+        target_compile_options(tmpl PRIVATE -mcpu=native)
+        target_compile_options(tmpl_config_generate PRIVATE -mcpu=native)
     endif()
 
     # If libtmpl's implementation of libm is not used, we need to link to libm.
@@ -366,18 +412,10 @@ if (SIMD_FAST_MATH)
         endif()
     endfunction()
 
-    # SIMD_FAST_MATH mode requires C23 attributes and modern compiler features.
-    set_target_properties(
-        tmpl tmpl_config_generate PROPERTIES
-        C_STANDARD 23
-        C_STANDARD_REQUIRED ON
-    )
-
     if (MSVC)
 
         # MSVC equivalent of -ffast-math and -fopenmp-simd.
         target_compile_options(tmpl PRIVATE /fp:fast /openmp:experimental)
-        target_compile_options(tmpl_config_generate PRIVATE /fp:fast)
 
         # Use the conforming preprocessor to avoid legacy warnings.
         target_compile_options(
@@ -386,8 +424,10 @@ if (SIMD_FAST_MATH)
     else()
 
         # Fast math.
-        tmpl_add_supported_flag(tmpl -ffast-math)
-        tmpl_add_supported_flag(tmpl_config_generate -ffast-math)
+        check_c_compiler_flag("-ffast-math" TMPL_CC_HAS_FFAST_MATH)
+        if (TMPL_CC_HAS_FFAST_MATH)
+            target_compile_options(tmpl PRIVATE -ffast-math)
+        endif()
 
         # Tune for the build machine. GCC uses use -march=native for some
         # architectures and -mcpu=native for others.
