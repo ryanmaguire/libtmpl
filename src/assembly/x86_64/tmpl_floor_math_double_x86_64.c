@@ -38,7 +38,7 @@
  *          Rounds a double-precision floating-point number in the requested  *
  *          rounding mode. If AVX-512 support is available, then vrndscalesd  *
  *          is used, and if AVX support is available, then vroundsd is used.  *
- *          Otherwise the SSE4.1 instruciton roundsd is used. All three of    *
+ *          Otherwise the SSE4.1 instruction roundsd is used. All three of    *
  *          these instructions can be used to compute floor(x).               *
  *  Method:                                                                   *
  *      The roundsd instruction with 9 passed to it computes floor(x). The    *
@@ -59,8 +59,10 @@
  ******************************************************************************
  *                                DEPENDENCIES                                *
  ******************************************************************************
- *  1.) tmpl_x86_64_asm.h:                                                    *
- *          Provides x86_64 / amd64 helper macros to improve portability.     *
+ *  1.) tmpl_config.h:                                                        *
+ *          Provides the TMPL_ALWAYS_INLINE macro.                            *
+ *  2.) tmpl_attributes.h:                                                    *
+ *          Provides macros for C23 attributes (for optimization).            *
  ******************************************************************************
  *  Author:     Ryan Maguire                                                  *
  *  Date:       November 21, 2026                                             *

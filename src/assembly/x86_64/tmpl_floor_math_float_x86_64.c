@@ -38,7 +38,7 @@
  *          Rounds a single-precision floating-point number in the requested  *
  *          rounding mode. If AVX-512 support is available, then vrndscaless  *
  *          is used, and if AVX support is available, then vroundss is used.  *
- *          Otherwise the SSE4.1 instruciton roundss is used. All three of    *
+ *          Otherwise the SSE4.1 instruction roundss is used. All three of    *
  *          these instructions can be used to compute floor(x).               *
  *  Method:                                                                   *
  *      The roundss instruction with 9 passed to it computes floor(x). The    *
@@ -59,8 +59,10 @@
  ******************************************************************************
  *                                DEPENDENCIES                                *
  ******************************************************************************
- *  1.) tmpl_x86_64_asm.h:                                                    *
- *          Provides x86_64 / amd64 helper macros to improve portability.     *
+ *  1.) tmpl_config.h:                                                        *
+ *          Provides the TMPL_ALWAYS_INLINE macro.                            *
+ *  2.) tmpl_attributes.h:                                                    *
+ *          Provides macros for C23 attributes (for optimization).            *
  ******************************************************************************
  *  Author:     Ryan Maguire                                                  *
  *  Date:       November 21, 2026                                             *
@@ -96,14 +98,14 @@ TMPL_UNSEQUENCED
      *  but is a bit more general. Using this instruction with rounding mode  *
      *  "9" is equivalent to computing floor(x) without raising inexact.      */
 #if defined(__AVX512F__)
-    __asm__("vrndscaless $0x09, %0, %0, %0" : "=x" (floor_x) : "x" (x));
+    __asm__("vrndscaless $0x09, %1, %1, %0" : "=x" (floor_x) : "x" (x));
 
     /*  AVX supports the vroundss instruction.                                */
 #elif defined(__AVX__) || defined(__AVX2__)
 
     /*  VEX.128 encoded version of the roundss instruction used below. This   *
      *  is available on CPUs that support AVX, introduced in 2011.            */
-    __asm__("vroundss $0x09, %0, %0, %0" : "=x" (floor_x) : "x" (x));
+    __asm__("vroundss $0x09, %1, %1, %0" : "=x" (floor_x) : "x" (x));
 
     /*  Use SSE4.1 instructions as a fallback. SSE4.1 support is very common. */
 #else

@@ -52,8 +52,7 @@
  *  Notes:                                                                    *
  *      1.) frndint correctly handles NaN, infinity, and signed zero.         *
  *                                                                            *
- *      2.) This function uses the frndint instruction which will raise the   *
- *          inexact flag.                                                     *
+ *      2.) frndint raises the inexact flag when x is not an integer.         *
  ******************************************************************************
  *                                DEPENDENCIES                                *
  ******************************************************************************
