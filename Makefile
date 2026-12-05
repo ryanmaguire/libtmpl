@@ -414,11 +414,22 @@ ASM_ARCH_x86 := i386
 ASM_ARCH_aarch64 := aarch64
 ASM_ARCH_arm64 := aarch64
 ASM_ARCH_armv7l := armv7l
+ASM_ARCH_powerpc := ppc64
 ASM_ARCH_chrp := ppc64
 ASM_ARCH_ppc64 := ppc64
 ASM_ARCH_ppc64le := ppc64
 ASM_ARCH_s390x := s390x
 ASM_ARCH := $(ASM_ARCH_$(ARCH))
+
+# Some systems (such as AIX) return a machine ID with uname -m instead of the
+# CPU architecture. Fall back to uname -p if ARCH did not match and was not
+# overridden on the command line.
+ifeq ($(ASM_ARCH),)
+ifeq ($(origin ARCH), file)
+ARCH := $(shell uname -p)
+ASM_ARCH := $(ASM_ARCH_$(ARCH))
+endif
+endif
 
 # FASM is only available for x86_64 / amd64. It is ignored everywhere else.
 ifeq ($(ASM_ARCH), x86_64)
