@@ -55,15 +55,13 @@
  *                                  WINDOWS                                   *
  ******************************************************************************/
 #if defined(_WIN32)
+
 #define ASM_RODATA .section .rodata
-#define ASM_END(f) .end
+#define ASM_END(f)
 #define ASM_BEGIN(f)        \
     .text;                  \
     .p2align ALIGN;         \
     .globl f;               \
-    .section .drectve;      \
-    .ascii " -export:", #f; \
-    .section .text;         \
     .def f;                 \
     .scl 2;                 \
     .type 32;               \
