@@ -215,6 +215,9 @@ CC = cc
 # be able to use the C pre-processor. By default we use a C compiler.
 AS = $(CC)
 
+# Default assembler for FASM code.
+FASM = fasm
+
 # Archiver to be used. Only needed if a static build is made.
 AR = ar
 
@@ -554,7 +557,7 @@ $(BUILD_DIR)/%.S.o: %.S include/tmpl_config.h
 
 $(BUILD_DIR)/%.fasm.o: %.fasm include/tmpl_config.h
 	@mkdir -p $(@D)
-	fasm $< $@
+	$(FASM) $< $@
 
 clean:
 	rm -f config.out *.o
