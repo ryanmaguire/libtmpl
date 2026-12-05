@@ -202,6 +202,10 @@ target_compile_definitions(tmpl_config_generate PRIVATE ${CONFIG_FLAGS})
 
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/include/tmpl_config.h
+    BYPRODUCTS
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/tmpl_inttype.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/tmpl_limits.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/tmpl_float.h
     COMMAND tmpl_config_generate
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     DEPENDS tmpl_config_generate
@@ -309,6 +313,11 @@ if (NOT NO_ASM)
     # Remove the assembly libm files if libtmpl's algorithms are not requested.
     if (NO_MATH)
         list(FILTER ASM_SOURCES EXCLUDE REGEX "_math_[^/]*$")
+    endif()
+
+    # Remove the long long assembly files if long long is not requested.
+    if (NO_LONGLONG)
+        list(FILTER ASM_SOURCES EXCLUDE REGEX "llong_${TMPL_ARCH}[^/]*$")
     endif()
 endif()
 
