@@ -248,7 +248,7 @@ CONFIG_FLAGS =
 # is set). This allows cross-translation unit inlining when link time
 # optimization (LTO) is enabled. By default we do not assume GNU inline assembly
 # is supported. This will be checked later in the Makefile.
-EXCLUDE = ! -path "$(SRC_DIR)/assembly/*"
+EXCLUDE := ! -path "$(SRC_DIR)/assembly/*"
 
 # Variable for truth values that may be used to define Booleans.
 TRUTH_VALUES := ON On on TRUE True true YES Yes yes 1
@@ -502,20 +502,17 @@ endif
 
 # Filter assembly sources for NO_MATH as well.
 ifneq ($(filter $(TRUTH_VALUES), $(NO_MATH)),)
-ASM_SRCS := $(                               \
-    foreach f,                               \
+ASM_SRCS := $(foreach f,                     \
     $(ASM_SRCS),                             \
     $(if $(findstring _math_, $(f)), , $(f)) \
 )
 
-FASM_SRCS := $(                              \
-    foreach f,                               \
+FASM_SRCS := $(foreach f,                    \
     $(FASM_SRCS),                            \
     $(if $(findstring _math_, $(f)), , $(f)) \
 )
 
-INLINE_ASM_SRCS := $(                        \
-    foreach f,                               \
+INLINE_ASM_SRCS := $(foreach f,              \
     $(INLINE_ASM_SRCS),                      \
     $(if $(findstring _math_, $(f)), , $(f)) \
 )
