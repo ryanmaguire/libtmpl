@@ -139,8 +139,8 @@ endif()
 message(STATUS "libtmpl detected architecture: ${TMPL_ARCH}")
 
 # Grab all of the C sources. Files in src/assembly/ are selected further below.
-file(GLOB_RECURSE SOURCES "src/*.c")
-list(FILTER SOURCES EXCLUDE REGEX "/src/assembly/")
+file(GLOB_RECURSE SOURCES RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "src/*.c")
+list(FILTER SOURCES EXCLUDE REGEX "^src/assembly/")
 
 set(CONFIG_FLAGS "")
 
@@ -308,7 +308,7 @@ if (NOT NO_ASM)
 
     # Remove the assembly libm files if libtmpl's algorithms are not requested.
     if (NO_MATH)
-        list(FILTER ASM_SOURCES EXCLUDE REGEX "_math_")
+        list(FILTER ASM_SOURCES EXCLUDE REGEX "_math_[^/]*$")
     endif()
 endif()
 
@@ -371,12 +371,6 @@ if (NOT MSVC)
 
     # Add OMP flags if necessary.
     if (OpenMP_C_FOUND)
-
-        target_compile_options(
-            tmpl PRIVATE
-            $<$<C_COMPILER_ID:AppleClang>:-Xpreprocessor>
-            -fopenmp
-        )
 
         target_link_libraries(tmpl PRIVATE OpenMP::OpenMP_C)
     endif()
