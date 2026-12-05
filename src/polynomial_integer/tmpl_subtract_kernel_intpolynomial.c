@@ -87,7 +87,8 @@
  ******************************************************************************/
 
 /*  realloc found here.                                                       */
-#include <stdlib.h>
+#include <libtmpl/include/compat/tmpl_realloc.h>
+#include <libtmpl/include/compat/tmpl_cast.h>
 
 #include <libtmpl/include/helper/tmpl_max.h>
 
@@ -118,7 +119,7 @@ tmpl_IntPolynomial_Subtract_Kernel(const tmpl_IntPolynomial *P,
     {
         /*  reallocate memory for the sum pointer. This needs degree+1 terms. */
         const size_t len = degree + (size_t)1;
-        void *tmp = realloc(diff->coeffs, sizeof(*diff->coeffs)*len);
+        void *tmp = TMPL_REALLOC(diff->coeffs, len);
 
         /*  Check if realloc failed.                                          */
         if (!tmp)
@@ -136,7 +137,7 @@ tmpl_IntPolynomial_Subtract_Kernel(const tmpl_IntPolynomial *P,
         /*  Otherwise reset the degree and the coefficients pointer.          */
         else
         {
-            diff->coeffs = tmp;
+            diff->coeffs = TMPL_CAST(tmp, signed int *);
             diff->degree = degree;
         }
     }

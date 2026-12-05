@@ -80,7 +80,8 @@
  ******************************************************************************/
 
 /*  realloc provided here.                                                    */
-#include <stdlib.h>
+#include <libtmpl/include/compat/tmpl_realloc.h>
+#include <libtmpl/include/compat/tmpl_cast.h>
 
 /*  Booleans given here.                                                      */
 #include <libtmpl/include/tmpl_bool.h>
@@ -100,7 +101,7 @@ tmpl_IntPolynomial_Scale_Kernel(const tmpl_IntPolynomial *P,
     if (prod->degree != P->degree)
     {
         const size_t len = P->degree + (size_t)1;
-        void *tmp = realloc(prod->coeffs, sizeof(*prod->coeffs)*len);
+        void *tmp = TMPL_REALLOC(prod->coeffs, len);
 
         if (!tmp)
         {
@@ -117,7 +118,7 @@ tmpl_IntPolynomial_Scale_Kernel(const tmpl_IntPolynomial *P,
         /*  Otherwise reset the degree and the coefficients pointer.          */
         else
         {
-            prod->coeffs = tmp;
+            prod->coeffs = TMPL_CAST(tmp, signed int *);
             prod->degree = P->degree;
         }
     }

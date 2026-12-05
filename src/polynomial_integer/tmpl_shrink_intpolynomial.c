@@ -1,6 +1,5 @@
-
-
-#include <stdlib.h>
+#include <libtmpl/include/compat/tmpl_realloc.h>
+#include <libtmpl/include/compat/tmpl_cast.h>
 #include <libtmpl/include/tmpl_bool.h>
 #include <libtmpl/include/tmpl_string.h>
 #include <libtmpl/include/tmpl_polynomial_integer.h>
@@ -27,11 +26,11 @@ void tmpl_IntPolynomial_Shrink(tmpl_IntPolynomial *P)
     if (new_deg == P->degree)
         return;
 
-    tmp = realloc(P->coeffs, sizeof(*P->coeffs) * (new_deg + (size_t)1));
+    tmp = TMPL_REALLOC(P->coeffs, new_deg + 1);
 
     if (tmp)
     {
-        P->coeffs = tmp;
+        P->coeffs = TMPL_CAST(tmp, signed int *);
         P->degree = new_deg;
     }
     else

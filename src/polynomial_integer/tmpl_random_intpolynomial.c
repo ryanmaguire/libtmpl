@@ -1,8 +1,7 @@
 #include <libtmpl/include/tmpl_bool.h>
 #include <libtmpl/include/tmpl_polynomial_integer.h>
 #include <libtmpl/include/tmpl_string.h>
-#include <stdlib.h>
-#include <time.h>
+#include <libtmpl/include/compat/tmpl_malloc.h>
 
 tmpl_IntPolynomial
 tmpl_IntPolynomial_Random(size_t degree)
@@ -11,7 +10,7 @@ tmpl_IntPolynomial_Random(size_t degree)
     const size_t len = degree + (size_t)1;
     size_t n;
     static unsigned int seed = 3U;
-    out.coeffs = malloc(sizeof(*out.coeffs) * len);
+    out.coeffs = TMPL_MALLOC(signed int, len);
 
     if (!out.coeffs)
     {
