@@ -106,13 +106,14 @@
 #               make NO_INLINE=ON [other-options]
 #       ALWAYS_INLINE:
 #           Enable the always_inline attribute for small functions on
-#           supported compilers.
-#           Enable with:
-#               make ALWAYS_INLINE=ON [other-options]
+#           supported compilers (enabled by default).
+#           Disable with:
+#               make ALWAYS_INLINE=OFF [other-options]
 #       NATIVE:
-#           Enable native CPU instructions if the compiler supports them.
-#           Enable with:
-#               make NATIVE=ON [other-options]
+#           Enable native CPU instructions if the compiler supports them
+#           (enabled by default).
+#           Disable with:
+#               make NATIVE=OFF [other-options]
 #       NO_IEEE:
 #           Many functions use unions to take advantage of the IEEE-754
 #           format for floating-point numbers. This behavior is implementation
@@ -165,13 +166,16 @@
 #           memcpy call in many speed tests. If you would like to force
 #           use of the memcpy function, enable this option. Enable with:
 #               make USE_MEMCPY=ON [other-options]
-#       EXTRA_FLAGS:
+#       CFLAGS:
 #           Any extra flags you wish to pass to the C compiler.
 #           For example, with clang you can enable -Weverything via:
-#               make CC=clang \
-#                   EXTRA_FLAGS="-Weverything -Wno-float-equal -Wno-padded"
+#               make CC=clang CFLAGS="-Weverything -Wno-float-equal -Wno-padded"
 #           In general, enable with:
-#               make EXTRA_FLAGS="flags" [other-options]
+#               make CFLAGS="flags" [other-options]
+#       LFLAGS:
+#           Any extra flags you wish to pass to the linker.
+#           Enable with:
+#               make LFLAGS="flags" [other-options]
 
 # Default options.
 BUILD_SHARED_LIBS = OFF
@@ -207,116 +211,127 @@ SRC_DIR = src
 # Compiler to be used. Override this to whatever you choose.
 CC = cc
 
+# Assembler used. Only needed if assembly code is used. The assembler needs to
+# be able to use the C pre-processor. By default we use a C compiler.
+AS = cc
+
 # Archiver to be used. Only needed if a static build is made.
 AR = ar
 
 # The architecture libtmpl is being built on.
 ARCH = $(shell uname -m)
 
-# The user is allowed to specify their own flags.
-EXTRA_FLAGS =
+# Assembly flags.
+ASM_FLAGS = -c
+
+# Variable for all flags for the C compiler.
+COMPILER_FLAGS =
+
+# Variable for all flags for the linker, applied after everything is compiled.
+LINKER_FLAGS =
 
 # Warnings for the build. The bash script has nearly every warning for
 # GCC enabled, and if clang is being used the -Weverything warning is set,
 # which literally enables every warning. This helps check for standards
 # compliance. This Makefile has far fewer warnings enabled.
-CWARN = -Wall -Wextra -Wpedantic $(EXTRA_FLAGS)
+WARNING_FLAGS = -Wall -Wextra -Wpedantic
 
 # Config flags and exclude flags depends on the architecture.
 # We'll set these later when we examine the ARCH variable.
-CONFIG_FLAGS = $(EXTRA_FLAGS)
-EXCLUDE =
+CONFIG_FLAGS = $(CFLAGS)
 
 # If the compiler supports GNU inline assembly, then various .S files in
 # src/assembly/ will be replaced by their .c counterparts (unless NO_INLINE_ASM
 # is set). This allows cross-translation unit inlining when link time
 # optimization (LTO) is enabled. By default we do not assume GNU inline assembly
 # is supported. This will be checked later in the Makefile.
-EXCLUDE += ! -path "$(SRC_DIR)/assembly/*"
+EXCLUDE = ! -path "$(SRC_DIR)/assembly/*"
 
 # Default C flags. GCC, Clang, TCC, PCC, and AOCC handle these ones just fine.
-ifneq ($(filter $(DEBUG_BUILD), ON on TRUE true 1),)
-CFLAGS = -I../ -g -fPIC -c
-LFLAGS = -fPIC -g -shared
-else ifdef SUNCC
-CFLAGS = -I../ -xO5 -xipo -KPIC -DNDEBUG -c
-LFLAGS = -xO5 -xipo -KPIC -G
+ifneq ($(filter ON On on TRUE True true 1, $(DEBUG_BUILD)),)
+COMPILER_FLAGS += -I../ -g -fPIC -c
+LINKER_FLAGS += -fPIC -g -shared
+else ifneq ($(filter ON On on TRUE True true 1, $(SUNCC)),)
+COMPILER_FLAGS += -I../ -xO5 -xipo -KPIC -DNDEBUG -c
+LINKER_FLAGS += -xO5 -xipo -KPIC -G
 CONFIG_FLAGS += -xO5 -KPIC
+WARNING_FLAGS :=
 else
-CFLAGS = -I../ -O3 -flto -fPIC -DNDEBUG -c
-LFLAGS = -O3 -fPIC -flto -DNDEBUG -shared
+COMPILER_FLAGS += -I../ -O3 -flto -fPIC -DNDEBUG -c
+LINKER_FLAGS += -O3 -fPIC -flto -DNDEBUG -shared
 CONFIG_FLAGS += -O3 -fPIC
+ASM_FLAGS += -fPIC
 endif
 
 # NVIDIA's C compiler (nvc) does not support the -flto flag.
-ifeq ($(CC), nvc)
-CFLAGS := $(filter-out -flto, $(CFLAGS))
-LFLAGS := $(filter-out -flto, $(LFLAGS))
+ifeq ($(notdir $(firstword $(CC))), nvc)
+COMPILER_FLAGS := $(filter-out -flto, $(COMPILER_FLAGS))
+LINKER_FLAGS := $(filter-out -flto, $(LINKER_FLAGS))
 endif
 
-ifneq ($(filter $(NO_LTO), ON on TRUE true 1),)
-CFLAGS := $(filter-out -flto, $(CFLAGS))
-LFLAGS := $(filter-out -flto, $(LFLAGS))
+ifneq ($(filter ON On on TRUE True true 1, $(NO_LTO)),)
+COMPILER_FLAGS := $(filter-out -flto -xipo, $(COMPILER_FLAGS))
+LINKER_FLAGS := $(filter-out -flto -xipo, $(LINKER_FLAGS))
 endif
 
-ifneq ($(filter $(BUILD_SHARED_LIBS), ON on TRUE true 1),)
+ifneq ($(filter ON On on TRUE True true 1, $(BUILD_SHARED_LIBS)),)
 TARGET_LIB = $(TARGET_LIB_SHARED)
 else
 TARGET_LIB = $(TARGET_LIB_STATIC)
 endif
 
 # Some functions use omp with for-loops (void_pointer functions), if available.
-ifneq ($(filter $(USE_OMP), ON on TRUE true 1),)
-CFLAGS += -fopenmp
-LFLAGS += -fopenmp
+ifneq ($(filter ON On on TRUE True true 1, $(USE_OMP)),)
+COMPILER_FLAGS += -fopenmp
+LINKER_FLAGS += -fopenmp
 endif
 
 # If libtmpl's libm implementation is not being used, we need to link with libm.
-ifneq ($(filter $(NO_MATH), ON on TRUE true 1),)
-LFLAGS += -lm
+ifneq ($(filter ON On on TRUE True true 1, $(NO_MATH)),)
+LINKER_FLAGS += -lm
 endif
 
 # libtmpl will check if long long is available in config.c. If you do not want
 # long long functions compiled (for example, you're on a GNU/Linux machine where
 # long and long long are the same thing), set this option.
-ifneq ($(filter $(NO_LONGLONG), ON on TRUE true 1),)
+ifneq ($(filter ON On on TRUE True true 1, $(NO_LONGLONG)),)
 CONFIG_FLAGS += -DTMPL_SET_LONGLONG_FALSE
-EXCLUDE += ! -name "*llong.c" ! -name "*llong*.S"
+EXCLUDE += ! -name "*llong.c"
 endif
 
 # libtmpl provides its own implementation of libm. If you wish to use the
 # default libm implementation (if it exists) for your system enable this option.
-ifneq ($(filter $(NO_MATH), ON on TRUE true 1),)
-EXCLUDE += ! -name "*_math_*.c" ! -name "*_math_*.S"
+ifneq ($(filter ON On on TRUE True true 1, $(NO_MATH)),)
+EXCLUDE += ! -name "*_math_*.c"
 else
 CONFIG_FLAGS += -DTMPL_SET_USE_MATH_TRUE
 endif
 
 # libtmpl will check if inline support is available in config.c. If you do not
 # want to inline functions, set this option.
-ifneq ($(filter $(NO_INLINE), OFF off FALSE false 0),)
+ifeq ($(filter ON On on TRUE True true 1, $(NO_INLINE)),)
 CONFIG_FLAGS += -DTMPL_SET_INLINE_TRUE
 EXCLUDE += ! -name "*_no_inline_*.c"
 endif
 
 # Users may wish to force inlining functions. The config.c file will only do
 # this if the appropriate macro is set.
-ifneq ($(filter $(ALWAYS_INLINE), ON on TRUE true 1),)
+ifneq ($(filter ON On on TRUE True true 1, $(ALWAYS_INLINE)),)
 CONFIG_FLAGS += -DTMPL_SET_ALWAYS_INLINE_TRUE
 endif
 
 # Whether or not to use the strictly portable code, or IEEE-754 compliant code.
-ifneq ($(filter $(NO_IEEE), ON on TRUE true 1),)
+ifneq ($(filter ON On on TRUE True true 1, $(NO_IEEE)),)
 CONFIG_FLAGS += -DTMPL_SET_TMPL_USE_IEEE_FALSE
 endif
 
 # Whether to use memcpy or for-loops for copying data.
-ifneq ($(filter $(USE_MEMCPY), ON on TRUE true 1),)
+ifneq ($(filter ON On on TRUE True true 1, $(USE_MEMCPY)),)
 CONFIG_FLAGS += -DTMPL_SET_USE_MEMCPY_TRUE
 endif
 
 # Whether or not to try and find fixed-width integer data types.
-ifneq ($(filter $(NO_INT), ON on TRUE true 1),)
+ifneq ($(filter ON On on TRUE True true 1, $(NO_INT)),)
 CONFIG_FLAGS += -DTMPL_SET_NO_INT
 endif
 
@@ -327,32 +342,43 @@ DET_INLINE_ASM_CMD = $(CC) -c -o /dev/null $(INLINE_ASM_FILE) >/dev/null 2>&1
 # Compilers like GCC and Clang support native CPU tuning. This is usually
 # enabled via -march=native or -mcpu=native. The exact flag depends on the
 # architecture being used.
+NATIVE_FLAGS :=
+
+# Native CPU tuning is only used if the NATIVE flag is set to ON, or if
+# SIMD_FAST_MATH mode has been enabled.
+ifneq ($(filter ON On on TRUE True true 1, $(SIMD_FAST_MATH) $(NATIVE)),)
 NATIVE_FLAGS := $(shell                                                        \
-    if $(CC) -march=native -E -x c - </dev/null >/dev/null 2>&1; then          \
+    if printf 'int x;\n' |                                                     \
+        $(CC) -march=native -c -x c - -o /dev/null >/dev/null 2>&1; then       \
         echo "-march=native";                                                  \
-    elif $(CC) -mcpu=native -E -x c - </dev/null >/dev/null 2>&1; then         \
+    elif printf 'int x;\n' |                                                   \
+        $(CC) -mcpu=native -c -x c - -o /dev/null >/dev/null 2>&1; then        \
         echo "-mcpu=native";                                                   \
     fi                                                                         \
 )
+endif
 
 # Some math routines can be vectorized. Required SIMD instructions and OpenMP.
 # Currently only GCC and Clang are supported when using this option.
 # Other compilers may work with this option, so long as they support
 # -ffast-math, -march / -mcpu, and -fopenmp-simd.
-ifneq ($(filter $(SIMD_FAST_MATH), ON on TRUE true 1),)
+ifneq ($(filter ON On on TRUE True true 1, $(SIMD_FAST_MATH)),)
 
-CFLAGS += $(NATIVE_FLAGS) -ffast-math -fopenmp-simd
-LFLAGS += $(NATIVE_FLAGS) -fopenmp-simd
-CONFIG_FLAGS += -DTMPL_SET_USE_SIMD_FAST_MATH_TRUE
+COMPILER_FLAGS += $(NATIVE_FLAGS) -ffast-math -fopenmp-simd
+LINKER_FLAGS += $(NATIVE_FLAGS) -fopenmp-simd
+CONFIG_FLAGS += $(NATIVE_FLAGS) -DTMPL_SET_USE_SIMD_FAST_MATH_TRUE
+ASM_FLAGS += $(NATIVE_FLAGS)
 
 # The user may want to use native instructions without
 # enabling SIMD vectorization.
-else ifneq ($(filter $(NATIVE), ON on TRUE true 1),)
-CFLAGS += $(NATIVE_FLAGS)
-LFLAGS += $(NATIVE_FLAGS)
+else ifneq ($(filter ON On on TRUE True true 1, $(NATIVE)),)
+COMPILER_FLAGS += $(NATIVE_FLAGS)
+LINKER_FLAGS += $(NATIVE_FLAGS)
 CONFIG_FLAGS += $(NATIVE_FLAGS)
+ASM_FLAGS += $(NATIVE_FLAGS)
 endif
 
+# Variables for assembly sources (FASM, GAS, or C with inline assembly).
 FASM_SRCS =
 ASM_SRCS =
 INLINE_ASM_SRCS =
@@ -361,7 +387,7 @@ INLINE_ASM_SRCS =
 # include .c files. Ignore all .S or .fasm files. For x86_64/amd64, aarch64,
 # and armv7l (armhf) this is only advised if your C compiler cannot handle
 # assembly code. GCC, Clang, and PCC can. TCC cannot.
-ifneq ($(filter $(NO_ASM), OFF off FALSE false 0),)
+ifeq ($(filter ON On on TRUE True true 1, $(NO_ASM)),)
 
 # Various architectures have assembly support for functions that map directly
 # to instructions, like sqrt -> sqrtsd on x86-64. The architecture that the
@@ -384,7 +410,7 @@ ASM_ARCH := $(ASM_ARCH_$(ARCH))
 
 # FASM is only available for x86_64 / amd64. It is ignored everywhere else.
 ifeq ($(ASM_ARCH), x86_64)
-ifneq ($(filter $(USE_FASM), ON on TRUE true 1),)
+ifneq ($(filter ON On on TRUE True true 1, $(USE_FASM)),)
 USE_FASM_ASSEMBLY := 1
 endif
 endif
@@ -393,7 +419,7 @@ endif
 # much better times than the default C code.
 ifdef USE_FASM_ASSEMBLY
 
-FASM_SRCS = $(wildcard $(SRC_DIR)/assembly/fasm/*.fasm)
+FASM_SRCS := $(wildcard $(SRC_DIR)/assembly/fasm/*.fasm)
 EXCLUDE += $(patsubst %_x86_64.fasm, ! -name "*%.c", $(notdir $(FASM_SRCS)))
 
 # The default is to use assembly code that GCC can understand. LLVM's clang and
@@ -403,15 +429,11 @@ else ifneq ($(ASM_ARCH),)
 
 ASM_DIR := $(SRC_DIR)/assembly/$(ASM_ARCH)
 ASM_SRCS := $(wildcard $(ASM_DIR)/*.S)
-EXCLUDE += $(patsubst %_$(ASM_ARCH).S, ! -name "*%.c", $(notdir $(ASM_SRCS)))
-
-# We need to evaluate the exclude variable immediately since ASM_SRCS is going
-# to be modified in the next few steps depending on compiler features and
-# whether SIMD_FAST_MATH is enabled.
-EXCLUDE := $(EXCLUDE)
+ASM_FILTER := $(filter %_$(ASM_ARCH).S, $(notdir $(ASM_SRCS)))
+EXCLUDE += $(patsubst %_$(ASM_ARCH).S, ! -name "*%.c", $(ASM_FILTER))
 
 # If SIMD clones are being generated, add the relevant assembly files.
-ifneq ($(filter $(SIMD_FAST_MATH), ON on TRUE true 1),)
+ifneq ($(filter ON On on TRUE True true 1, $(SIMD_FAST_MATH)),)
 
 ASM_SRCS += $(wildcard $(ASM_DIR)/simd/*.S)
 
@@ -419,7 +441,7 @@ ASM_SRCS += $(wildcard $(ASM_DIR)/simd/*.S)
 # enabled. With link-time optimization (LTO) enabled the compiler will always
 # select the version of a function found in the .c file, and will ignore the
 # SIMD clones. Choosing the .S version prevents this.
-else ifneq ($(filter $(NO_INLINE_ASM), OFF off FALSE false 0),)
+else ifeq ($(filter ON On on TRUE True true 1, $(NO_INLINE_ASM)),)
 
 # If GNU-style inline assembly is supported, and if link-time optimization is
 # enabled, then it is better to use the C files found in src/assembly/ instead
@@ -429,17 +451,64 @@ HAVE_GNU_ASM := $(shell $(DET_INLINE_ASM_CMD) && echo yes)
 # Remove the corresponding .S files if the .c files are being used instead.
 ifeq ($(HAVE_GNU_ASM), yes)
 INLINE_ASM_SRCS := $(wildcard $(ASM_DIR)/*.c)
+ASM_FILTER := $(filter-out $(ASM_SRCS:.S=.c), $(INLINE_ASM_SRCS))
+ASM_FILTER := $(filter %_$(ASM_ARCH).c, $(notdir $(ASM_FILTER)))
+EXCLUDE += $(patsubst %_$(ASM_ARCH).c, ! -name "*%.c", $(ASM_FILTER))
 ASM_SRCS := $(filter-out $(INLINE_ASM_SRCS:.c=.S), $(ASM_SRCS))
 endif
 
 endif
-# End of ifdef SIMD_FAST_MATH.
+# End of ifneq SIMD_FAST_MATH.
 
 endif
 # End of ifdef USE_FASM_ASSEMBLY.
 
 endif
-# End of ifndef NO_ASM.
+# End of ifeq NO_ASM.
+
+# Append the warning flags to the compiler flags if any have been set.
+ifneq ($(WARNING_FLAGS),)
+COMPILER_FLAGS += $(WARNING_FLAGS)
+endif
+
+# The standard CFLAGS environment variable is honored. Add these as well.
+ifneq ($(CFLAGS),)
+COMPILER_FLAGS += $(CFLAGS)
+ASM_FLAGS += $(CFLAGS)
+endif
+
+# The LFLAGS environment variable may also be used.
+ifneq ($(LFLAGS),)
+LINKER_FLAGS += $(LFLAGS)
+endif
+
+# Filter assembly sources for NO_LONGLONG.
+ifneq ($(filter ON On on TRUE True true 1, $(NO_LONGLONG)),)
+ASM_SRCS := $(filter-out %llong.S, $(ASM_SRCS))
+FASM_SRCS := $(filter-out %llong.fasm, $(FASM_SRCS))
+INLINE_ASM_SRCS := $(filter-out %llong.c, $(INLINE_ASM_SRCS))
+endif
+
+# Filter assembly sources for NO_MATH as well.
+ifneq ($(filter ON On on TRUE True true 1, $(NO_MATH)),)
+ASM_SRCS := $(                               \
+    foreach f,                               \
+    $(ASM_SRCS),                             \
+    $(if $(findstring _math_, $(f)), , $(f)) \
+)
+
+FASM_SRCS := $(                              \
+    foreach f,                               \
+    $(FASM_SRCS),                            \
+    $(if $(findstring _math_, $(f)), , $(f)) \
+)
+
+INLINE_ASM_SRCS := $(                        \
+    foreach f,                               \
+    $(INLINE_ASM_SRCS),                      \
+    $(if $(findstring _math_, $(f)), , $(f)) \
+)
+endif
 
 C_SRCS := $(shell find $(SRC_DIR) $(EXCLUDE) -name "*.c") $(INLINE_ASM_SRCS)
 C_OBJS := $(C_SRCS:%=$(BUILD_DIR)/%.o)
@@ -452,7 +521,7 @@ OBJS := $(C_OBJS) $(ASM_OBJS) $(FASM_OBJS)
 all: $(TARGET_LIB)
 
 include/tmpl_config.h: config.c $(wildcard config/*.h)
-ifeq ($(CC), emcc)
+ifeq ($(notdir $(firstword $(CC))), emcc)
 	$(SHELL) emscripten.sh $(CONFIG_FLAGS)
 else
 	$(CC) $(CONFIG_FLAGS) config.c -o config.out
@@ -462,7 +531,7 @@ endif
 
 $(TARGET_LIB_SHARED): $(OBJS) include/tmpl_config.h
 	@echo "Building libtmpl.so ..."
-	@$(CC) $(OBJS) $(LFLAGS) -o $@
+	@$(CC) $(OBJS) $(LINKER_FLAGS) -o $@
 
 $(TARGET_LIB_STATIC): $(OBJS) include/tmpl_config.h
 	@echo "Building libtmpl.a ..."
@@ -471,11 +540,11 @@ $(TARGET_LIB_STATIC): $(OBJS) include/tmpl_config.h
 
 $(BUILD_DIR)/%.c.o: %.c include/tmpl_config.h
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) $(CWARN) $< -o $@
+	$(CC) $(COMPILER_FLAGS) $< -o $@
 
 $(BUILD_DIR)/%.S.o: %.S include/tmpl_config.h
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) $(CWARN) $< -o $@
+	$(AS) $(ASM_FLAGS) $< -o $@
 
 $(BUILD_DIR)/%.fasm.o: %.fasm include/tmpl_config.h
 	@mkdir -p $(@D)
@@ -497,7 +566,8 @@ install:
 	cp -r ./include "$(prefix)/include/libtmpl/"
 ifneq ("$(wildcard $(TARGET_LIB_SHARED))", "")
 	cp $(TARGET_LIB_SHARED) "$(prefix)/lib/$(TARGET_LIB_SHARED)"
-else
+endif
+ifneq ("$(wildcard $(TARGET_LIB_STATIC))", "")
 	cp $(TARGET_LIB_STATIC) "$(prefix)/lib/$(TARGET_LIB_STATIC)"
 endif
 
