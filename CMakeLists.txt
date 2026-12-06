@@ -228,18 +228,44 @@ if (NOT NO_ASM)
     # Check if MSVC (Visual Studio) is used.
     # MSVC cannot compile GAS (.S) files directly.
     if (MSVC)
-        enable_language(ASM_MASM)
 
-        file(GLOB ASM_SOURCES "src/assembly/x86_64_msvc/*.i")
+        # Pick the assembler using the compiler's target.
+        set(MSVC_ASM_DIR "")
 
-        # Exclude corresponding C files.
-        foreach(f ${ASM_SOURCES})
-            get_filename_component(fname ${f} NAME_WE)
-            string(REPLACE "_x86_64_msvc" "" pure_name ${fname})
-            list(FILTER SOURCES EXCLUDE REGEX ".*${pure_name}\\.c$")
-        endforeach()
+        if (CMAKE_C_COMPILER_ARCHITECTURE_ID STREQUAL "x64")
+            set(MSVC_ASM_DIR "x86_64_msvc")
+            set(MSVC_ASM_LANG ASM_MASM)
 
-        set_source_files_properties(${ASM_SOURCES} PROPERTIES LANGUAGE ASM_MASM)
+        elseif (CMAKE_C_COMPILER_ARCHITECTURE_ID STREQUAL "x86")
+            set(MSVC_ASM_DIR "i386_msvc")
+            set(MSVC_ASM_LANG ASM_MASM)
+
+        # The MSVC ARM assembler (armasm64) requires CMake 3.26 or later.
+        elseif (CMAKE_C_COMPILER_ARCHITECTURE_ID STREQUAL "ARM64")
+
+            # The MSVC ARM assembler (armasm64) requires CMake 3.26 or later.
+            if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.26)
+                set(MSVC_ASM_DIR "aarch64_msvc")
+                set(MSVC_ASM_LANG ASM_MARMASM)
+            endif()
+        endif()
+
+        if (MSVC_ASM_DIR)
+            enable_language(${MSVC_ASM_LANG})
+
+            file(GLOB ASM_SOURCES "src/assembly/${MSVC_ASM_DIR}/*.i")
+
+            # Exclude corresponding C files.
+            foreach(f ${ASM_SOURCES})
+                get_filename_component(fname ${f} NAME_WE)
+                string(REPLACE "_${MSVC_ASM_DIR}" "" pure_name ${fname})
+                list(FILTER SOURCES EXCLUDE REGEX ".*${pure_name}\\.c$")
+            endforeach()
+
+            set_source_files_properties(
+                ${ASM_SOURCES} PROPERTIES LANGUAGE ${MSVC_ASM_LANG}
+            )
+        endif()
     else()
         if (FASM AND TMPL_ARCH STREQUAL "x86_64")
             find_program(FASM_EXECUTABLE fasm)
