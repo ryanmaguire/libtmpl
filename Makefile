@@ -500,7 +500,11 @@ endif
 ifneq ($(CFLAGS),)
 COMPILER_FLAGS += $(CFLAGS)
 CONFIG_FLAGS += $(CFLAGS)
-ASM_FLAGS += $(CFLAGS)
+endif
+
+# The ASFLAGS environment variable is honored as well.
+ifneq ($(ASFLAGS),)
+ASM_FLAGS += $(ASFLAGS)
 endif
 
 # The LDFLAGS environment variable may also be used.
