@@ -232,21 +232,29 @@ if (NOT NO_ASM)
         # Pick the assembler using the compiler's target.
         set(MSVC_ASM_DIR "")
 
-        if (CMAKE_C_COMPILER_ARCHITECTURE_ID STREQUAL "x64")
+        # Create lists of valid strings for architectures with MSVC.
+        set(X86_ARCHS x86 X86 i386 I386 i686 I686)
+        set(X64_ARCHS x64 X64 x86_64 X86_64 amd64)
+        set(ARM_ARCHS arm64 ARM64)
+
+        if (CMAKE_C_COMPILER_ARCHITECTURE_ID IN_LIST X64_ARCHS)
             set(MSVC_ASM_DIR "x86_64_msvc")
             set(MSVC_ASM_LANG ASM_MASM)
+            message(STATUS "libtmpl using MSVC x64 assembly")
 
-        elseif (CMAKE_C_COMPILER_ARCHITECTURE_ID STREQUAL "x86")
+        elseif (CMAKE_C_COMPILER_ARCHITECTURE_ID IN_LIST X86_ARCHS)
             set(MSVC_ASM_DIR "i386_msvc")
             set(MSVC_ASM_LANG ASM_MASM)
+            message(STATUS "libtmpl using MSVC x86 assembly")
 
         # The MSVC ARM assembler (armasm64) requires CMake 3.26 or later.
-        elseif (CMAKE_C_COMPILER_ARCHITECTURE_ID STREQUAL "ARM64")
+        elseif (CMAKE_C_COMPILER_ARCHITECTURE_ID IN_LIST ARM_ARCHS)
 
             # The MSVC ARM assembler (armasm64) requires CMake 3.26 or later.
             if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.26)
                 set(MSVC_ASM_DIR "aarch64_msvc")
                 set(MSVC_ASM_LANG ASM_MARMASM)
+                message(STATUS "libtmpl using MSVC arm64 assembly")
             endif()
         endif()
 
@@ -418,6 +426,58 @@ else()
     target_compile_options(
         tmpl PRIVATE $<$<COMPILE_LANGUAGE:C>:/W4 /wd4146>
     )
+
+    # MSVC does not support -march=native / -mcpu=native like GCC and Clang do.
+    # Instead we need to probe the architecture the compiler is targeting.
+    # This is only done if NATIVE support is enabled.
+    if (NATIVE AND NOT CMAKE_CROSSCOMPILING)
+        include(CheckCCompilerFlag)
+
+        # There is a test file in the config folder that probes support.
+        try_run(
+            TMPL_MSVC_ARCH_RUN
+            TMPL_MSVC_ARCH_COMPILE
+            ${CMAKE_CURRENT_BINARY_DIR}
+            ${CMAKE_CURRENT_SOURCE_DIR}/config/tmpl_config_determine_msvc_arch.c
+            RUN_OUTPUT_VARIABLE
+            TMPL_MSVC_ARCH
+        )
+
+        string(STRIP "${TMPL_MSVC_ARCH}" TMPL_MSVC_ARCH)
+
+        # List the supported x86-64 extensions in descending order from AVX10.2
+        # (2026) all the way down to SSE4 (2007).
+        set(TMPL_MSVC_ARCH_LEVELS AVX10.2 AVX10.1 AVX512 AVX2 AVX SSE4.2)
+        list(FIND TMPL_MSVC_ARCH_LEVELS "${TMPL_MSVC_ARCH}" TMPL_MSVC_ARCH_IDX)
+
+        # The probe returns -1 on failure. Fallback to SSE2 in this case.
+        if (TMPL_MSVC_ARCH_COMPILE AND TMPL_MSVC_ARCH_IDX GREATER -1)
+            list(
+                SUBLIST TMPL_MSVC_ARCH_LEVELS ${TMPL_MSVC_ARCH_IDX} -1
+                TMPL_MSVC_ARCH_LEVELS
+            )
+
+            # Older MSVC versions may lack support for newer architectures.
+            # Decrement until we find one that is supported. MSVC requires SSE2
+            # support as a minimum. If nothing is found, SSE2 will be used.
+            foreach(level ${TMPL_MSVC_ARCH_LEVELS})
+                string(MAKE_C_IDENTIFIER "TMPL_MSVC_HAS_${level}" probe)
+                check_c_compiler_flag("/arch:${level}" ${probe})
+
+                # Check if we found a supported architecture.
+                if (${probe})
+                    message(STATUS "libtmpl compiling with /arch:${level}")
+                    target_compile_options(
+                        tmpl PRIVATE $<$<COMPILE_LANGUAGE:C>:/arch:${level}>
+                    )
+                    target_compile_options(
+                        tmpl_config_generate PRIVATE /arch:${level}
+                    )
+                    break()
+                endif()
+            endforeach()
+        endif()
+    endif()
 
     if (OpenMP_C_FOUND)
         target_compile_options(tmpl PRIVATE $<$<COMPILE_LANGUAGE:C>:/openmp>)
