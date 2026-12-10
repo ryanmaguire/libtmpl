@@ -177,7 +177,13 @@
 #elif defined(__mips__) && defined(__mips_hard_float)
 
 #define TMPL_FLOAT_BARRIER(x)  __asm__ __volatile__("" : "+f"(x))
+
+/*  Check if double can be used with "+f" as well.                            */
+#ifdef __mips_single_float
+#define TMPL_DOUBLE_BARRIER(x) __asm__ __volatile__("" : "+r"(x))
+#else
 #define TMPL_DOUBLE_BARRIER(x) __asm__ __volatile__("" : "+f"(x))
+#endif
 
 /*  RISC-V is a bit more subtle, we need to examine other macros as well.     */
 #elif defined(__riscv)
