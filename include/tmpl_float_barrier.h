@@ -61,12 +61,20 @@
  *  (version 9+). Older versions may work, but have not been tested.          */
 #if defined(__GNUC__) || defined(__clang__)
 
+/*  Check if the user is targeting a GPU first.                               */
+#if defined(__NVPTX__)
+#define TMPL_FLOAT_BARRIER(x) __asm__ __volatile__("" : "+f"(x))
+#define TMPL_DOUBLE_BARRIER(x) __asm__ __volatile__("" : "+d"(x))
+#elif defined(__AMDGPU__)
+#define TMPL_FLOAT_BARRIER(x) __asm__ __volatile__("" : "+v"(x))
+#define TMPL_DOUBLE_BARRIER(x) __asm__ __volatile__("" : "+v"(x))
+
 /*  x86-64, SSE2 support is required by GCC and Clang (released in 2000).     *
  *  Various x86-64 extensions provide FMA-like instructions for float and     *
  *  double. A simple barrier can prevent aggressive optimizations without     *
  *  introducing redundant moves, producing a more performant build when       *
  *  compared to the volatile method.                                          */
-#if defined(__x86_64__) || defined(__amd64__)
+#elif defined(__x86_64__) || defined(__amd64__)
 
 /*  "x" is the identifier for 32-bit and 64-bit floating-point SSE registers. */
 #define TMPL_FLOAT_BARRIER(x) __asm__ __volatile__("" : "+x"(x))
