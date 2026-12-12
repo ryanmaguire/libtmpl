@@ -48,7 +48,7 @@
  *                                                                            *
  *      2.) roundss is part of SSE4.1. Use of this file requires a CPU that   *
  *          supports SSE4.1 (introduced in 2007). For older x86_64 CPUs, use  *
- *          the C code instead (set NO_ASM=1 when using the Makefile).        *
+ *          the C code instead (set NO_ASM=ON when using the Makefile).       *
  *                                                                            *
  *      3.) vrndscaless requires AVX-512, and vroundss requires AVX support.  *
  *          While most modern CPUs support SSE4.1, AVX-512 support is not as  *
