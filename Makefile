@@ -419,6 +419,9 @@ ASM_ARCH_powerpc := ppc64
 ASM_ARCH_chrp := ppc64
 ASM_ARCH_ppc64 := ppc64
 ASM_ARCH_ppc64le := ppc64
+ASM_ARCH_sun4u := sparc64
+ASM_ARCH_sun4v := sparc64
+ASM_ARCH_sparc64 := sparc64
 ASM_ARCH_s390x := s390x
 ASM_ARCH := $(ASM_ARCH_$(ARCH))
 
