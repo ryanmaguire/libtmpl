@@ -314,13 +314,16 @@
 #define TMPL_LDOUBLE_BARRIER(x) __asm__ __volatile__("" : "+t"(x))
 #endif
 
-/*  128-bit has "+w" on aarch64 and "+f" on RISC-V.                           */
+/*  128-bit has "+w" on aarch64 and "+f" on RISC-V and SPARC64.               */
 #elif TMPL_LDOUBLE_TYPE == TMPL_LDOUBLE_128_BIT
 
 #if defined(__aarch64__)
 #define TMPL_LDOUBLE_BARRIER(x) __asm__ __volatile__("" : "+w"(x))
 
 #elif defined(__riscv) && defined(__riscv_flen) && (__riscv_flen >= 128)
+#define TMPL_LDOUBLE_BARRIER(x) __asm__ __volatile__("" : "+f"(x))
+
+#elif #elif defined(__sparc__)
 #define TMPL_LDOUBLE_BARRIER(x) __asm__ __volatile__("" : "+f"(x))
 
 #else
