@@ -323,7 +323,7 @@
 #elif defined(__riscv) && defined(__riscv_flen) && (__riscv_flen >= 128)
 #define TMPL_LDOUBLE_BARRIER(x) __asm__ __volatile__("" : "+f"(x))
 
-#elif #elif defined(__sparc__)
+#elif defined(__sparc__)
 #define TMPL_LDOUBLE_BARRIER(x) __asm__ __volatile__("" : "+f"(x))
 
 #else
