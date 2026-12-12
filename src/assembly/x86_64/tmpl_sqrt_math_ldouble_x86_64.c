@@ -5,16 +5,16 @@
 #include <libtmpl/include/tmpl_attributes.h>
 
 /*  Function prototype / forward declaration.                                 */
-extern float tmpl_Float_Abs(const float x);
+extern long double tmpl_LDouble_Abs(const long double x);
 
 TMPL_CONST_FUNC
 TMPL_ALWAYS_INLINE
-float
-tmpl_Float_Abs(const float x)
+long double
+tmpl_LDouble_Sqrt(const long double x)
 TMPL_UNSEQUENCED
 {
-    float abs_x;
-    __asm__("fabss %0, %1" : "=f" (abs_x) : "f" (x));
-    return abs_x;
+    long double sqrt_x;
+    __asm__("fsqrt\n\t" : "=t" (sqrt_x) : "0" (x));
+    return sqrt_x;
 }
 
