@@ -92,14 +92,14 @@ TMPL_UNSEQUENCED
      *  but is a bit more general. Using this instruction with rounding mode  *
      *  "10" is equivalent to computing ceil(x) without raising inexact.      */
 #if defined(__AVX512F__)
-    __asm__("vrndscaless $0x10, %1, %1, %0" : "=x" (ceil_x) : "x" (x));
+    __asm__("vrndscaless $0x0A, %1, %1, %0" : "=x" (ceil_x) : "x" (x));
 
     /*  AVX supports the vroundss instruction.                                */
 #elif defined(__AVX__) || defined(__AVX2__)
 
     /*  VEX.128 encoded version of the roundss instruction used below. This   *
      *  is available on CPUs that support AVX, introduced in 2011.            */
-    __asm__("vroundss $0x10, %1, %1, %0" : "=x" (ceil_x) : "x" (x));
+    __asm__("vroundss $0x0A, %1, %1, %0" : "=x" (ceil_x) : "x" (x));
 
     /*  Use SSE4.1 instructions as a fallback. SSE4.1 support is very common. */
 #else
@@ -109,7 +109,7 @@ TMPL_UNSEQUENCED
      *  infinity, which is equivalent to computing the ceiling of the input.  *
      *  Rounding mode "10" is the same as rounding mode "2", except the       *
      *  inexact flag is not raised. Use this.                                 */
-    __asm__("roundss $0x10, %0, %0" : "=x" (ceil_x) : "0" (x));
+    __asm__("roundss $0x0A, %0, %0" : "=x" (ceil_x) : "0" (x));
 
 #endif
 /*  End of #if defined(__AVX512F__).                                          */
