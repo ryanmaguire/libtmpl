@@ -146,8 +146,8 @@ TMPL_UNSEQUENCED
             const double
                 asin_x = -tmpl_Double_Arcsin_Aux_Shifted_Rat_Remez(-x);
 
-            return tmpl_double_pi_by_two_hi -
-                   (asin_x - tmpl_double_pi_by_two_lo);
+            return tmpl_double_pi_by_two_lo -
+                   (asin_x - tmpl_double_pi_by_two_hi);
         }
 
         /*  For negative x we have (1 - |x|) / 2 = (1 + x) / 2. We then use   *
@@ -174,9 +174,8 @@ TMPL_UNSEQUENCED
         if (x < 0.75)
         {
             const double asin_x = tmpl_Double_Arcsin_Aux_Shifted_Rat_Remez(x);
-
-            return tmpl_double_pi_by_two_hi -
-                   (asin_x - tmpl_double_pi_by_two_lo);
+            return tmpl_double_pi_by_two_lo -
+                   (asin_x - tmpl_double_pi_by_two_hi);
         }
 
         /*  Compute (asin(z) - z) / z using a Remez approximation.            */
