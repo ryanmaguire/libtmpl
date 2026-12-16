@@ -19,7 +19,7 @@
  *                              tmpl_ceil_double                              *
  ******************************************************************************
  *  Purpose:                                                                  *
- *      Contains code for computing the ceiling function at double precision. *
+ *      Computes the ceiling function at double precision.                    *
  ******************************************************************************
  *                             DEFINED FUNCTIONS                              *
  ******************************************************************************
@@ -38,7 +38,7 @@
  *          Rounds a double-precision floating-point number in the requested  *
  *          rounding mode. If AVX-512 support is available, then vrndscalesd  *
  *          is used, and if AVX support is available, then vroundsd is used.  *
- *          Otherwise the SSE4.1 instruciton roundsd is used. All three of    *
+ *          Otherwise the SSE4.1 instruction roundsd is used. All three of    *
  *          these instructions can be used to compute ceil(x).                *
  *  Method:                                                                   *
  *      The roundsd instruction with 10 passed to it computes ceil(x). The    *

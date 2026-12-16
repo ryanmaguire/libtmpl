@@ -16,7 +16,7 @@
  *  You should have received a copy of the GNU General Public License         *
  *  along with libtmpl.  If not, see <https://www.gnu.org/licenses/>.         *
  ******************************************************************************
- *                              tmpl_ceil_ldouble                             *
+ *                             tmpl_ceil_ldouble                              *
  ******************************************************************************
  *  Purpose:                                                                  *
  *      Computes the ceiling function at long double precision.               *
@@ -42,7 +42,7 @@
  *          Round to an integer using the current rounding mode.              *
  *      movzwl:                                                               *
  *          Moves a word and extends its size by padding zeros.               *
- *      movw:                                                                 *
+ *      movw / movq:                                                          *
  *          Moves a word.                                                     *
  *      andb:                                                                 *
  *          Performs bit-wise and on a register.                              *
@@ -56,6 +56,10 @@
  *  Method:                                                                   *
  *      Set the rounding mode to "towards positive infinity", and then round  *
  *      the input to an integer.                                              *
+ *  Notes:                                                                    *
+ *      1.) frndint correctly handles NaN, infinity, and signed zero.         *
+ *                                                                            *
+ *      2.) frndint raises the inexact flag when x is not an integer.         *
  ******************************************************************************
  *                                DEPENDENCIES                                *
  ******************************************************************************
@@ -85,7 +89,7 @@ ASM_BEGIN(tmpl_LDouble_Ceil)
     /*  MinGW has the following ABI for 80-bit long double precision:         *
      *      rdx = pointer to the input.                                       *
      *      rcx = pointer to the output.                                      *
-     *  rax preserves the original rcx. Start by allocating a stack frame.    */
+     *  rax must preserve the original rcx. Start by allocating a stack frame.*/
     subq $24, %rsp
 
     /*  The input is pointed to by rdx. Load this onto the FPU stack.         */
@@ -133,7 +137,7 @@ ASM_BEGIN(tmpl_LDouble_Ceil)
     addq $24, %rsp
 
 #else
-/*  Else for #ifdef _WIN64.                                                   */
+/*  Else for #if defined(_WIN64) || defined(__CYGWIN__).                      */
 
     /*  Save the current FPU control word so that we may restore it before    *
      *  returning to the caller. The 16-bit control word occupies bytes -10   *
@@ -173,7 +177,7 @@ ASM_BEGIN(tmpl_LDouble_Ceil)
     fldcw -10(%rsp)
 
 #endif
-/*  End of #ifdef _WIN64.                                                     */
+/*  End of #if defined(_WIN64) || defined(__CYGWIN__).                        */
 
     /*  We have now computed ceil(x). Return to the caller.                   */
     ret

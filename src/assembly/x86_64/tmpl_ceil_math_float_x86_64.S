@@ -38,7 +38,7 @@
  *          Rounds a single-precision floating-point number in the requested  *
  *          rounding mode. If AVX-512 support is available, then vrndscaless  *
  *          is used, and if AVX support is available, then vroundss is used.  *
- *          Otherwise the SSE4.1 instruciton roundss is used. All three of    *
+ *          Otherwise the SSE4.1 instruction roundss is used. All three of    *
  *          these instructions can be used to compute ceil(x).                *
  *  Method:                                                                   *
  *      The roundss instruction with 10 passed to it computes ceil(x). The    *
