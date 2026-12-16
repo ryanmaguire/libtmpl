@@ -19,7 +19,7 @@
  *                              tmpl_floor_double                             *
  ******************************************************************************
  *  Purpose:                                                                  *
- *      Contains code for computing the floor function at double precision.   *
+ *      Computes the floor function at double precision.                      *
  ******************************************************************************
  *                             DEFINED FUNCTIONS                              *
  ******************************************************************************
@@ -79,13 +79,7 @@ extern double tmpl_Double_Floor(const double x);
 
 /*  Function for computing the floor of a real number at double precision.    */
 TMPL_CONST_FUNC
-
-/*  If SIMD_FAST_MATH mode is enabled, do not use always_inline. This will    *
- *  prevent the compiler from selecting the SIMD versions.                    */
-#if TMPL_USE_SIMD_FAST_MATH != 1
 TMPL_ALWAYS_INLINE
-#endif
-
 double
 tmpl_Double_Floor(const double x)
 TMPL_UNSEQUENCED
@@ -98,7 +92,7 @@ TMPL_UNSEQUENCED
      *  but is a bit more general. Using this instruction with rounding mode  *
      *  "9" is equivalent to computing floor(x) without raising inexact.      */
 #if defined(__AVX512F__)
-    __asm__("vrndscalesd $0x09, %1, %1, %0" : "=x" (floor_x) : "x" (x));
+    __asm__("vrndscalesd $0x09, %1, %1, %0" : "=v" (floor_x) : "v" (x));
 
     /*  AVX supports the vroundsd instruction.                                */
 #elif defined(__AVX__) || defined(__AVX2__)

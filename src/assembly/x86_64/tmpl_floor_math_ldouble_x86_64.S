@@ -45,11 +45,11 @@
  *      movw:                                                                 *
  *          Moves a word.                                                     *
  *      andb:                                                                 *
- *          Performs bit-wise and on a register.                              *
+ *          Performs bitwise and on a register.                               *
  *      orb:                                                                  *
- *          Performs bit-wise or on a register.                               *
+ *          Performs bitwise or on a register.                                *
  *      fstpt:                                                                *
- *          Store an 80-bit extended precision value from st(0) into memory   *
+ *          Store an 80-bit extended-precision value from st(0) into memory   *
  *          and then pop the FPU stack (Windows version only).                *
  *      movq:                                                                 *
  *          Copies the output pointer into rax (Windows version only).        *
@@ -110,7 +110,7 @@ ASM_BEGIN(tmpl_LDouble_Floor)
     /*  The rounding mode is governed by the 11th and 12th bits, which        *
      *  correspond to the 3rd and 4th bits of the high part (dh). Clear these *
      *  bits. This corresponds to the bit-mask 11110011_2, which is 0xF3 in   *
-     *  hexadecimal. Use bit-wise and with this value.                        */
+     *  hexadecimal. Use bitwise and with this value.                         */
     andb $0xF3, %dh
 
     /*  Set the 3rd bit, which sets the rounding mode to round towards        *
@@ -151,7 +151,7 @@ ASM_BEGIN(tmpl_LDouble_Floor)
     /*  The rounding mode is governed by the 11th and 12th bits, which        *
      *  correspond to the 3rd and 4th bits of the high part (ah). Clear these *
      *  bits. This corresponds to the bit-mask 11110011_2, which is 0xF3 in   *
-     *  hexadecimal. Use bit-wise and with this value.                        */
+     *  hexadecimal. Use bitwise and with this value.                         */
     andb $0xF3, %ah
 
     /*  Set the 3rd bit, which sets the rounding mode to round towards        *
@@ -164,9 +164,9 @@ ASM_BEGIN(tmpl_LDouble_Floor)
     /*  Set the FPU to round towards negative infinity.                       */
     fldcw -12(%rsp)
 
-    /*  Round the top of the FPU stack towards an integer in the current      *
-     *  rounding mode. Since we've set this to "towards negative infinity",   *
-     *  this instruction computes floor(x).                                   */
+    /*  Round the top of the FPU stack to an integer in the current rounding  *
+     *  mode. Since we've set this to "towards negative infinity", this       *
+     *  instruction computes floor(x).                                        */
     frndint
 
     /*  Restore the original FPU control word before returning.               */

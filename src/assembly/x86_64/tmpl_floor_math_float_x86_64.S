@@ -19,7 +19,7 @@
  *                              tmpl_floor_float                              *
  ******************************************************************************
  *  Purpose:                                                                  *
- *      Contains code for computing the floor function at single precision.   *
+ *      Computes the floor function at single precision.                      *
  ******************************************************************************
  *                             DEFINED FUNCTIONS                              *
  ******************************************************************************
@@ -38,7 +38,8 @@
  *          Rounds a single-precision floating-point number in the requested  *
  *          rounding mode. If AVX-512 support is available, then vrndscaless  *
  *          is used, and if AVX support is available, then vroundss is used.  *
- *          All three of these instructions can compute floor(x).             *
+ *          Otherwise the SSE4.1 instruction roundss is used. All three of    *
+ *          these instructions can be used to compute floor(x).               *
  *  Method:                                                                   *
  *      The roundss instruction with 9 passed to it computes floor(x). The    *
  *      same is true of the vrndscaless and vroundss instructions.            *

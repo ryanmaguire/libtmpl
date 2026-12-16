@@ -92,7 +92,7 @@ TMPL_UNSEQUENCED
      *  but is a bit more general. Using this instruction with rounding mode  *
      *  "10" is equivalent to computing ceil(x) without raising inexact.      */
 #if defined(__AVX512F__)
-    __asm__("vrndscaless $0x0A, %1, %1, %0" : "=x" (ceil_x) : "x" (x));
+    __asm__("vrndscaless $0x0A, %1, %1, %0" : "=v" (ceil_x) : "v" (x));
 
     /*  AVX supports the vroundss instruction.                                */
 #elif defined(__AVX__) || defined(__AVX2__)

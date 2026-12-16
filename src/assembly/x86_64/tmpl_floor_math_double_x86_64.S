@@ -19,7 +19,7 @@
  *                              tmpl_floor_double                             *
  ******************************************************************************
  *  Purpose:                                                                  *
- *      Contains code for computing the floor function at double precision.   *
+ *      Computes the floor function at double precision.                      *
  ******************************************************************************
  *                             DEFINED FUNCTIONS                              *
  ******************************************************************************
@@ -38,7 +38,8 @@
  *          Rounds a double-precision floating-point number in the requested  *
  *          rounding mode. If AVX-512 support is available, then vrndscalesd  *
  *          is used, and if AVX support is available, then vroundsd is used.  *
- *          All three of these instructions can compute floor(x).             *
+ *          Otherwise the SSE4.1 instruction roundsd is used. All three of    *
+ *          these instructions can be used to compute floor(x).               *
  *  Method:                                                                   *
  *      The roundsd instruction with 9 passed to it computes floor(x). The    *
  *      same is true of the vrndscalesd and vroundsd instructions.            *

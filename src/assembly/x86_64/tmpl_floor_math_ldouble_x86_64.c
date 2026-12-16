@@ -43,9 +43,9 @@
  *      movw:                                                                 *
  *          Moves a word.                                                     *
  *      andb:                                                                 *
- *          Performs bit-wise and on a register.                              *
+ *          Performs bitwise and on a register.                               *
  *      orb:                                                                  *
- *          Performs bit-wise or on a register.                               *
+ *          Performs bitwise or on a register.                                *
  *  Method:                                                                   *
  *      Set the rounding mode to "towards negative infinity", and then round  *
  *      the input to an integer.                                              *
@@ -113,7 +113,7 @@ TMPL_UNSEQUENCED
         /*  The rounding mode is governed by the 11th and 12th bits, which    *
          *  correspond to the 3rd and 4th bits of the high part. Clear these  *
          *  bits. This corresponds to the bit-mask 11110011_2, which is 0xF3  *
-         *  in hexadecimal. Use bit-wise and with this value. %h prints the   *
+         *  in hexadecimal. Use bitwise and with this value. %h prints the    *
          *  name of the high byte of the scratch register (%ah, %bh, %ch, or  *
          *  %dh), which is why scratch uses the "Q" constraint.               */
         "andb $0xF3, %h[scratch]\n\t"
