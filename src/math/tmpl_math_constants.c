@@ -336,30 +336,41 @@ tmpl_ldouble_ln_2_hi = 6.93147182464599609375E-01L;
 const long double
 tmpl_ldouble_ln_2_lo = -1.904654299957767878541823431924499865639744745879E-09L;
 #elif TMPL_LDOUBLE_TYPE == TMPL_LDOUBLE_DOUBLEDOUBLE
-const long double
-tmpl_ldouble_pi_hi = 3.1415926535897932384626433832794812270636909610957413460L;
 
-const long double
-tmpl_ldouble_pi_lo = 2.165713347843827936447492339721161948731436169347863E-32L;
+/******************************************************************************
+ *                       128-Bit Double-Double Precision                      *
+ ******************************************************************************/
 
-const long double
-tmpl_ldouble_pi_by_two_hi = 1.570796326794896619231321691639740613531845480548L;
+const long double tmpl_ldouble_pi_hi =
+    +3.1415926535897932384626433832795305308702672743336E+00L;
 
-const long double
-tmpl_ldouble_pi_by_two_lo = 1.08285667392191396822374616986058097436571808E-32L;
+const long double tmpl_ldouble_pi_lo =
+    -2.7646673097874958473758111932962519901499671096274E-32L;
 
-const long double
-tmpl_ldouble_pi_by_four_hi = 7.8539816339744830961566084581987030676592274E-01L;
+const long double tmpl_ldouble_pi_by_two_hi =
+    +1.5707963267948966192313216916397652654351336371668E+00L;
 
-const long double
-tmpl_ldouble_pi_by_four_lo = 5.4142833696095698411187308493029048718285904E-33L;
+const long double tmpl_ldouble_pi_by_two_lo =
+    -1.3823336548937479236879055966481259950749835548137E-32L;
+
+const long double tmpl_ldouble_pi_by_four_hi =
+    +7.8539816339744830961566084581988263271756681858339E-01L;
+
+const long double tmpl_ldouble_pi_by_four_lo =
+    -6.9116682744687396184395279832406299753749177740686E-33L;
 
 const long double
 tmpl_ldouble_ln_2_hi = 6.9314718055994528622676398299518041312694549560547E-01L;
 
 const long double
 tmpl_ldouble_ln_2_lo = 2.3190468138462996154948554638754786504120680009493E-17L;
+
 #elif TMPL_LDOUBLE_TYPE == TMPL_LDOUBLE_128_BIT
+
+/******************************************************************************
+ *                         128-Bit Quaduple Precision                         *
+ ******************************************************************************/
+
 const long double
 tmpl_ldouble_pi_hi = 3.1415926535897932384626433832795027974790680981372955730L;
 
@@ -383,24 +394,30 @@ tmpl_ldouble_ln_2_hi = 6.9314718055994530704344569471686554607003927230835E-01L;
 
 const long double
 tmpl_ldouble_ln_2_lo = 2.3737864267413110220054608620519056447456800094934E-18L;
+
 #else
-const long double
-tmpl_ldouble_pi_hi = 3.1415926535897932385128089594061862044327426701784133911L;
 
-const long double
-tmpl_ldouble_pi_lo = -5.01655761266833202355732708033075701383366576921836E-20L;
+/******************************************************************************
+ *                          80-Bit Extended Precision                         *
+ ******************************************************************************/
 
-const long double
-tmpl_ldouble_pi_by_two_hi = 1.570796326794896619256404479703093102216371335089L;
+const long double tmpl_ldouble_pi_hi =
+    +3.1415926535897932382959685249090853176312521100044E+00L;
 
-const long double
-tmpl_ldouble_pi_by_two_lo = -2.5082788063341660117786635401653785069168329E-20L;
+const long double tmpl_ldouble_pi_lo =
+    +1.6667485837041756656591728937068077214681959230778E-19L;
 
-const long double
-tmpl_ldouble_pi_by_four_hi = 7.8539816339744830962820223985154655110818567E-01L;
+const long double tmpl_ldouble_pi_by_two_hi =
+    +1.5707963267948966191479842624545426588156260550022E+00L;
 
-const long double
-tmpl_ldouble_pi_by_four_lo = -1.254139403167083005889331770082689253458416E-20L;
+const long double tmpl_ldouble_pi_by_two_lo =
+    +8.3337429185208783282958644685340386073409796153891E-20L;
+
+const long double tmpl_ldouble_pi_by_four_hi =
+    +7.8539816339744830957399213122727132940781302750111E-01L;
+
+const long double tmpl_ldouble_pi_by_four_lo =
+    +4.1668714592604391641479322342670193036704898076946E-20L;
 
 const long double
 tmpl_ldouble_ln_2_hi = 6.9314718060195446014404296875E-01L;
