@@ -93,6 +93,33 @@ TMPL_UNSEQUENCED;
 
 /******************************************************************************
  *  Function:                                                                 *
+ *      tmpl_Double_Arccos_Shifted_Rat_Remez                                  *
+ *  Purpose:                                                                  *
+ *      Computes acos(x) on the interval [1/2, 3/4].                          *
+ *  Arguments:                                                                *
+ *      x (const double):                                                     *
+ *          A real number in the interval [1/2, 3/4].                         *
+ *  Output:                                                                   *
+ *      acos_x (double):                                                      *
+ *          acos(x) to double precision.                                      *
+ ******************************************************************************/
+TMPL_CONST_FUNC
+extern double
+tmpl_Double_Arccos_Shifted_Rat_Remez(const double x)
+TMPL_UNSEQUENCED;
+
+TMPL_CONST_FUNC
+extern float
+tmpl_Float_Arccos_Shifted_Rat_Remez(const float x)
+TMPL_UNSEQUENCED;
+
+TMPL_CONST_FUNC
+extern long double
+tmpl_LDouble_Arccos_Shifted_Rat_Remez(const long double x)
+TMPL_UNSEQUENCED;
+
+/******************************************************************************
+ *  Function:                                                                 *
  *      tmpl_Double_Arccos_Tail_End                                           *
  *  Purpose:                                                                  *
  *      Computes acos(x) using a rational Remez approximation for positive x. *
@@ -176,8 +203,9 @@ TMPL_UNSEQUENCED;
  *  Function:                                                                 *
  *      tmpl_Double_Arcsin_Aux_Shifted_Rat_Remez                              *
  *  Purpose:                                                                  *
- *      Computes (asin(x) - x) / x for 1/2 < x < 3/4 using a translation and  *
- *      rational Remez approximation.                                         *
+ *      Computes a degree (8, 5) rational Remez approximation for a helper    *
+ *      function for asin(x) and acos(x) centered about 5/8 on the            *
+ *      interval [1/2, 3/4].                                                  *
  *  Arguments:                                                                *
  *      x (const double):                                                     *
  *          A real number in the interval [1/2, 3/4].                         *
@@ -252,6 +280,33 @@ TMPL_UNSEQUENCED;
 TMPL_CONST_FUNC
 extern long double
 tmpl_LDouble_Arcsin_Remez(const long double x)
+TMPL_UNSEQUENCED;
+
+/******************************************************************************
+ *  Function:                                                                 *
+ *      tmpl_Double_Arcsin_Shifted_Rat_Remez                                  *
+ *  Purpose:                                                                  *
+ *      Computes asin(x) on the interval [1/2, 3/4].                          *
+ *  Arguments:                                                                *
+ *      x (const double):                                                     *
+ *          A real number in the interval [1/2, 3/4].                         *
+ *  Output:                                                                   *
+ *      acos_x (double):                                                      *
+ *          asin(x) to double precision.                                      *
+ ******************************************************************************/
+TMPL_CONST_FUNC
+extern double
+tmpl_Double_Arcsin_Shifted_Rat_Remez(const double x)
+TMPL_UNSEQUENCED;
+
+TMPL_CONST_FUNC
+extern float
+tmpl_Float_Arcsin_Shifted_Rat_Remez(const float x)
+TMPL_UNSEQUENCED;
+
+TMPL_CONST_FUNC
+extern long double
+tmpl_LDouble_Arcsin_Shifted_Rat_Remez(const long double x)
 TMPL_UNSEQUENCED;
 
 /******************************************************************************
