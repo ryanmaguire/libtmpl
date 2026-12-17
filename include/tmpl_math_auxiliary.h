@@ -230,6 +230,34 @@ TMPL_UNSEQUENCED;
 
 /******************************************************************************
  *  Function:                                                                 *
+ *      tmpl_Double_Arcsin_Aux_Tail_Rat_Remez                                 *
+ *  Purpose:                                                                  *
+ *      Computes (asin(x) - x) / x using a Remez approximation for            *
+ *      |x| < sqrt(1/8).                                                      *
+ *  Arguments:                                                                *
+ *      x (const double):                                                     *
+ *          A real number in the interval [-sqrt(1/8), sqrt(1/8)].            *
+ *  Output:                                                                   *
+ *      asin_aux_x (double):                                                  *
+ *          (asin(x) - x) / x to double precision.                            *
+ ******************************************************************************/
+TMPL_CONST_FUNC
+extern double
+tmpl_Double_Arcsin_Aux_Tail_Rat_Remez(const double x)
+TMPL_UNSEQUENCED;
+
+TMPL_CONST_FUNC
+extern float
+tmpl_Float_Arcsin_Aux_Tail_Rat_Remez(const float x)
+TMPL_UNSEQUENCED;
+
+TMPL_CONST_FUNC
+extern long double
+tmpl_LDouble_Arcsin_Aux_Tail_Rat_Remez(const long double x)
+TMPL_UNSEQUENCED;
+
+/******************************************************************************
+ *  Function:                                                                 *
  *      tmpl_Double_Arcsin_Rat_Remez                                          *
  *  Purpose:                                                                  *
  *      Computes asin(x) using a rational Remez approximation for |x| < 1/2.  *

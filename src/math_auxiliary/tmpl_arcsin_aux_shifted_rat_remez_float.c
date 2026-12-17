@@ -19,37 +19,45 @@
  *                  tmpl_arcsin_aux_shifted_rat_remez_float                   *
  ******************************************************************************
  *  Purpose:                                                                  *
- *      Computes a degree (3, 2) rational Remez approximation for asin(x)     *
- *      centered about 5/8 on the interval [1/2, 3/4].                        *
+ *      Computes a degree (4, 2) rational Remez approximation for asin(x) and *
+ *      acos(x) centered about 5/8 on the interval [1/2, 3/4].                *
  ******************************************************************************
  *                             DEFINED FUNCTIONS                              *
  ******************************************************************************
  *  Function Name:                                                            *
  *      tmpl_Float_Arcsin_Aux_Shifted_Rat_Remez                               *
  *  Purpose:                                                                  *
- *      Computes a degree (3, 2) rational Remez approximation for asin(x)     *
- *      on the interval [1/2, 3/4] by shifting the input by 5/8.              *
+ *      Computes a degree (4, 2) rational Remez approximation for a helper    *
+ *      function for asin(x) and acos(x) centered about 5/8 on the            *
+ *      interval [1/2, 3/4].                                                  *
  *  Arguments:                                                                *
  *      x (const float):                                                      *
  *          A real number in the interval [1/2, 3/4].                         *
  *  Output:                                                                   *
- *      asin_x (float):                                                       *
- *          asin(x) to single precision.                                      *
+ *      asin_aux_x (float):                                                   *
+ *          The shifted auxiliary asin function to single precision.          *
  *  Called Functions:                                                         *
  *      None.                                                                 *
  *  Method:                                                                   *
- *      The coefficients for the degree (3, 2) rational Remez approximation   *
- *      on the interval [-1/8, 1/8] for the function                          *
+ *      The function                                                          *
  *                                                                            *
- *                 asin(x + 5/8) - asin(5/8)                                  *
- *          f(x) = -------------------------                                  *
- *                             x                                              *
+ *                 asin(x) - asin(5/8) - a * (x - 5 / 8)                      *
+ *          f(x) = -------------------------------------                      *
+ *                               x - 5 / 8                                    *
  *                                                                            *
- *      have been pre-computed. asin(x) is computed using                     *
+ *      can be used to compute asin(x) simply by solving. The logical choice  *
+ *      for a is the derivative of asin(x) evaluated at 5/8, which would give *
+ *      us a = 8 / sqrt(39). To reduce the error incurred from rounding we    *
+ *      use a = 5/4 instead. The coefficients for the degree (3, 2) rational  *
+ *      Remez approximation of f have been pre-computed in terms of 3/4 - x   *
+ *      on the interval [0, 1/2]. The expression                              *
  *                                                                            *
- *          asin(x) = asin(5/8) + (x - 5/8) * r(x - 5/8)                      *
+ *                           p(3/4 - x)                                       *
+ *          g(x) = (x - 5/8) ----------                                       *
+ *                           q(3/4 - x)                                       *
  *                                                                            *
- *      where r is the rational Remez approximation.                          *
+ *      is evaluated and returned. This can be used to compute both asin(x)   *
+ *      and acos(x).                                                          *
  *  Notes:                                                                    *
  *      1.) Accurate to single precision for 1/2 <= x <= 3/4. There are no    *
  *          checks that the input falls within this interval.                 *
@@ -92,15 +100,15 @@
 #include <libtmpl/include/tmpl_math_auxiliary.h>
 
 /*  Coefficients for the numerator of the rational Remez approximation.       */
-#define A00 (+1.2810252643511039209155474397854746088635500558517E+00F)
-#define A01 (-2.9440103181850467651568689096733454711816716105581E+00F)
-#define A02 (+1.0992998775292394508683037845115063222475803144392E+00F)
-#define A03 (-2.2148281233964916311115213068861649129856926058803E-01F)
+#define A00 (+1.3344431927229744587895256546730792872511130533313E-01F)
+#define A01 (-5.4358975246140157683382643531719386401161108389722E-01F)
+#define A02 (-1.2783613352386063310045705357268301835022459481441E+00F)
+#define A03 (+3.2955076505840611002501447068510919592770536575341E-01F)
 
 /*  Coefficients for the denominator of the rational Remez approximation.     */
 #define B00 (+1.0000000000000000000000000000000000000000000000000E+00F)
-#define B01 (-2.8109890591967050579295796146135007359303089216531E+00F)
-#define B02 (+1.5002318717882009178136984333405138056215117732293E+00F)
+#define B01 (+3.6247292162813994433472364511190227349887327299325E+00F)
+#define B02 (+2.2326497402987127658005711851490104267355353849025E+00F)
 
 /*  Helper macro for evaluating the numerator via Horner's method.            */
 #define TMPL_NUM_EVAL(z) A00 + z * (A01 + z * (A02 + z * A03))
@@ -108,30 +116,25 @@
 /*  Helper macro for evaluating the denominator via Horner's method.          */
 #define TMPL_DEN_EVAL(z) B00 + z * (B01 + z * B02)
 
-/*  Computes a degree (3, 2) Remez approximation for asin(x) on [1/2, 3/4].   */
+/*  Computes a degree (4, 2) Remez approximation for asin(x) on [1/2, 3/4].   */
 TMPL_CONST_FUNC
 TMPL_ALWAYS_INLINE
 float
 tmpl_Float_Arcsin_Aux_Shifted_Rat_Remez(const float x)
 TMPL_UNSEQUENCED
 {
-    /*  asin(5/8) to extra precision using two float.                         */
-    const float asin_three_eigths_hi = +6.75131559371948242187500000000000E-01F;
-    const float asin_three_eigths_lo = -2.64349165949784437347056119857958E-08F;
+    /*  The Remez approximation is evaluated on the interval [0, 1/4], the    *
+     *  The input lies in the interval [1/2, 3/4], shift by 3/4.              */
+    const float x_shift = 0.75F - x;
 
-    /*  The Remez approximation is evaluated on the interval [-1/8, +1/8].    *
-     *  The input lies in the interval [1/2, 3/4], shift by 5/8.              */
-    const float x_shift = x - 0.625F;
+    /*  The approximation is centered about 5/8, compute the shift.           */
+    const float h = x - 0.625F;
 
     /*  Evaluate the rational Remez approximation using Horner's method.      */
-    const float p = TMPL_NUM_EVAL(x_shift);
-    const float q = TMPL_DEN_EVAL(x_shift);
-    const float rat = p / q;
-
-    /*  The approximation is for (asin(x) - asin(5/8)) / (x - 5/8). Compute   *
-     *  asin(x) from this.                                                    */
-    const float low_bits = asin_three_eigths_lo + x_shift * rat;
-    return asin_three_eigths_hi + low_bits;
+    const float num = TMPL_NUM_EVAL(x_shift);
+    const float den = TMPL_DEN_EVAL(x_shift);
+    const float rat = num / den;
+    return h * rat;
 }
 /*  End of tmpl_Float_Arcsin_Aux_Shifted_Rat_Remez.                           */
 
