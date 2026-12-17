@@ -119,6 +119,9 @@
 /*  Common math constants like pi / 2 found here.                             */
 #include <libtmpl/include/constants/tmpl_math_constants.h>
 
+/*  Splitting functions used for double-double arithmetic found here.         */
+#include <libtmpl/include/tmpl_split.h>
+
 /*  The square root function is provided here.                                */
 #include <libtmpl/include/tmpl_math.h>
 
@@ -145,24 +148,18 @@ TMPL_UNSEQUENCED
         /*  For larger x, use the reflection formula with sqrt((1 - |x|) / 2).*/
         else
         {
-            /*  x is negative, we have (1 - |x|) / 2 = (1 + x) / 2.           */
             const long double z_sq = 0.5L * (1.0L + x);
             const long double z = tmpl_LDouble_Sqrt(z_sq);
+            const long double r = tmpl_LDouble_Arcsin_Aux_Tail_Rat_Remez(z_sq);
 
-            /*  Compute (asin(z) - z) / z using the helper function. Note,    *
-             *  this takes in the square of z as the argument, not z.         */
-            const long double rat = tmpl_LDouble_Arcsin_Aux_Rat_Remez(z_sq);
+            const long double z_hi = tmpl_LDouble_Even_High_Split(z);
+            const long double z_sq_lo = z_sq - z_hi * z_hi;
+            const long double err = z_sq_lo - (z - z_hi) * (z + z_hi);
+            const long double pi_diff = tmpl_ldouble_pi_by_four_lo - 1.6L * err;
 
-            /*  For negative x, we have asin(x) = 2 * acos(z) - pi / 2, where *
-             *  z = sqrt((1 + x) / 2). To improve the accuracy, we write pi   *
-             *  as pi = pi_hi + pi_lo. Subtract off the lower bits of pi / 4  *
-             *  from the rational approximation. Since this is scaled by 2    *
-             *  after we compute acos(z), the net result is subtraction by    *
-             *  the lower bits of pi / 2.                                     */
-            const long double low_bits = z * rat - tmpl_ldouble_pi_by_four_lo;
-            const long double acos_z_minus_pi_by_four_lo = z + low_bits;
-            return 2.0L * acos_z_minus_pi_by_four_lo -
-                   tmpl_ldouble_pi_by_two_hi;
+            const long double low_bits = z * r - pi_diff;
+            const long double acos_z = z + low_bits;
+            return 2.0L * acos_z - tmpl_ldouble_pi_by_two_hi;
         }
     }
 
@@ -177,20 +174,23 @@ TMPL_UNSEQUENCED
         /*  For all other positive x, use the reflection formula.             */
         else
         {
-            /*  For positive x we have (1 - |x|) / 2 = (1 - x) / 2.           */
             const long double z_sq = 0.5L * (1.0L - x);
             const long double z = tmpl_LDouble_Sqrt(z_sq);
+            const long double r = tmpl_LDouble_Arcsin_Aux_Tail_Rat_Remez(z_sq);
 
-            /*  Compute the Remez approximation for (asin(z) - z) / z.        */
-            const long double rat = tmpl_LDouble_Arcsin_Aux_Rat_Remez(z_sq);
+            const long double z_hi = tmpl_LDouble_Even_High_Split(z);
+            const long double z_sq_lo = z_sq - z_hi * z_hi;
+            const long double err = z_sq_lo - (z - z_hi) * (z + z_hi);
+            const long double pi_diff = tmpl_ldouble_pi_by_four_lo - 1.6L * err;
 
-            /*  We have asin(x) = pi / 2 - 2 * acos(z). Like the negative     *
-             *  case, we improve the accuracy by writing pi = pi_hi + pi_lo.  */
-            const long double low_bits = z * rat - tmpl_ldouble_pi_by_four_lo;
-            const long double acos_z_minus_pi_by_four_lo = z + low_bits;
-            return tmpl_ldouble_pi_by_two_hi -
-                   2.0L * acos_z_minus_pi_by_four_lo;
+            const long double low_bits = z * r - pi_diff;
+            const long double acos_z = z + low_bits;
+
+            return tmpl_ldouble_pi_by_two_hi - 2.0L * acos_z;
         }
     }
 }
 /*  End of tmpl_LDouble_Arcsin_Tail_End.                                      */
+
+#undef TMPL_NUM_EVAL
+#undef TMPL_DEN_EVAL

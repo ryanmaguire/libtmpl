@@ -579,29 +579,25 @@ D00 + z * (\
 /*  64-bit long double uses one interval, the same as double.                 */
 #if TMPL_LDOUBLE_TYPE == TMPL_LDOUBLE_64_BIT
 
+/*  Computes a degree (8, 5) Remez approximation for asin(x) on [1/2, 3/4].   */
 TMPL_CONST_FUNC
 TMPL_ALWAYS_INLINE
 long double
 tmpl_LDouble_Arcsin_Aux_Shifted_Rat_Remez(const long double x)
 TMPL_UNSEQUENCED
 {
-    /*  asin(5/8) to extra precision using two long doubles.                  */
-    const long double asin_three_eigths_hi = ASIN_5_8_HI;
-    const long double asin_three_eigths_lo = ASIN_5_8_LO;
-
-    /*  The approximation is centered at 5/8 and evaluated in powers of       *
-     *  3/4 - x. For 1/2 <= x <= 3/4 both differences are exact.              */
-    const long double center = x - 0.625L;
+    /*  The Remez approximation is evaluated on the interval [0, 1/4], the    *
+     *  The input lies in the interval [1/2, 3/4], shift by 3/4.              */
     const long double x_shift = 0.75L - x;
 
-    /*  Evaluate the rational Remez approximation using Horner's method.      */
-    const long double p = TMPL_NUM_EVAL(x_shift);
-    const long double q = TMPL_DEN_EVAL(x_shift);
-    const long double rat = p / q;
+    /*  The approximation is centered about 5/8, compute the shift.           */
+    const long double h = x - 0.625L;
 
-    /*  Evaluate asin(x) using the Remez expansion.                           */
-    const long double low_bits = asin_three_eigths_lo + center * rat;
-    return asin_three_eigths_hi + (1.25L * center + low_bits);
+    /*  Evaluate the rational Remez approximation using Horner's method.      */
+    const long double num = TMPL_NUM_EVAL(x_shift);
+    const long double den = TMPL_DEN_EVAL(x_shift);
+    const long double rat = num / den;
+    return h * rat;
 }
 /*  End of tmpl_LDouble_Arcsin_Aux_Shifted_Rat_Remez.                         */
 

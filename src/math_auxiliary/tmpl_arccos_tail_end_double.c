@@ -143,11 +143,11 @@ TMPL_UNSEQUENCED
     {
         if (x > -0.75)
         {
-            const double
-                asin_x = -tmpl_Double_Arcsin_Aux_Shifted_Rat_Remez(-x);
-
-            return tmpl_double_pi_by_two_lo -
-                   (asin_x - tmpl_double_pi_by_two_hi);
+            const double hi = +2.245927859731928322162E+00;
+            const double lo = -5.572189747846885485498E-17;
+            const double r = tmpl_Double_Arcsin_Aux_Shifted_Rat_Remez(-x);
+            const double h = -(x + 0.625);
+            return hi + (1.25 * h + (lo + r));
         }
 
         /*  For negative x we have (1 - |x|) / 2 = (1 + x) / 2. We then use   *
@@ -158,7 +158,7 @@ TMPL_UNSEQUENCED
         {
             const double z_sq = 0.5 * (1.0 + x);
             const double z = tmpl_Double_Sqrt(z_sq);
-            const double rat = tmpl_Double_Arcsin_Aux_Rat_Remez(z_sq);
+            const double rat = tmpl_Double_Arcsin_Aux_Tail_Rat_Remez(z_sq);
 
             /*  Subtract off the lower bits of pi / 2 to increase accuracy.   */
             const double low_bits = z * rat - tmpl_double_pi_by_two_lo;
@@ -173,9 +173,11 @@ TMPL_UNSEQUENCED
     {
         if (x < 0.75)
         {
-            const double asin_x = tmpl_Double_Arcsin_Aux_Shifted_Rat_Remez(x);
-            return tmpl_double_pi_by_two_lo -
-                   (asin_x - tmpl_double_pi_by_two_hi);
+            const double hi = +8.956647938578650158803E-01;
+            const double lo = -4.385802753182713867535E-17;
+            const double r = tmpl_Double_Arcsin_Aux_Shifted_Rat_Remez(x);
+            const double h = x - 0.625;
+            return hi - (1.25 * h + (r - lo));
         }
 
         /*  Compute (asin(z) - z) / z using a Remez approximation.            */
@@ -183,7 +185,7 @@ TMPL_UNSEQUENCED
         {
             const double z_sq = 0.5 * (1.0 - x);
             const double z = tmpl_Double_Sqrt(z_sq);
-            const double rat = tmpl_Double_Arcsin_Aux_Rat_Remez(z_sq);
+            const double rat = tmpl_Double_Arcsin_Aux_Tail_Rat_Remez(z_sq);
 
             /*  From this, compute 2 * asin(z) and return.                    */
             return 2.0 * (z + z * rat);
