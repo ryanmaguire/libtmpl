@@ -124,6 +124,9 @@
 /*  Common math constants like pi / 2 found here.                             */
 #include <libtmpl/include/constants/tmpl_math_constants.h>
 
+/*  Splitting functions used for double-double arithmetic found here.         */
+#include <libtmpl/include/tmpl_split.h>
+
 /*  The square root function is provided here.                                */
 #include <libtmpl/include/tmpl_math.h>
 
@@ -140,31 +143,58 @@ TMPL_UNSEQUENCED
     /*  For negative x, use acos(x) = pi - acos(-x).                          */
     if (x < 0.0F)
     {
+        if (x > -0.75F)
+        {
+            const float hi = +2.245927810668945312500000000000000000000000E+00F;
+            const float lo = +4.906298295394037795693413945630277005093723E-08F;
+            const float r = tmpl_Float_Arcsin_Aux_Shifted_Rat_Remez(-x);
+            const float h = -(x + 0.625F);
+            return hi + (1.25F * h + (lo + r));
+        }
+
         /*  For negative x we have (1 - |x|) / 2 = (1 + x) / 2. We then use   *
          *  acos(x) = pi - 2 * asin(z) where z = sqrt((1 + x) / 2). The       *
          *  auxiliary helper function first computes (asin(z) - z) / z. Note, *
          *  this function takes in the square of z, not z.                    */
-        const float z_sq = 0.5F * (1.0F + x);
-        const float z = tmpl_Float_Sqrt(z_sq);
-        const float rat = tmpl_Float_Arcsin_Aux_Rat_Remez(z_sq);
+        else
+        {
+            const float z_sq = 0.5F * (1.0F + x);
+            const float z = tmpl_Float_Sqrt(z_sq);
+            const float rat = tmpl_Float_Arcsin_Aux_Tail_Rat_Remez(z_sq);
 
-        /*  Subtract off the lower bits of pi / 2 to increase accuracy.       */
-        const float low_bits = z * rat - tmpl_float_pi_by_two_lo;
+            /*  Subtract off the lower bits of pi / 2 to increase accuracy.   */
+            const float low_bits = z * rat - tmpl_float_pi_by_two_lo;
 
-        /*  Finish using the reflection formula, acos(x) = pi - 2 * asin(z).  */
-        return tmpl_float_pi_hi - 2.0F * (z + low_bits);
+            /*  Finish using the reflection formula.                          */
+            return tmpl_float_pi_hi - 2.0F * (z + low_bits);
+        }
     }
 
     /*  For positive x, use acos(x) = 2 * asin(sqrt((1 - x) / 2)).            */
     else
     {
-        /*  Compute (asin(z) - z) / z using a Remez approximation.            */
-        const float z_sq = 0.5F * (1.0F - x);
-        const float z = tmpl_Float_Sqrt(z_sq);
-        const float rat = tmpl_Float_Arcsin_Aux_Rat_Remez(z_sq);
+        if (x < 0.75F)
+        {
+            const float hi = +8.956648111343383789062500000000000000000000E-01F;
+            const float lo = -1.727647340688398457365463657210560065156213E-08F;
+            const float r = tmpl_Float_Arcsin_Aux_Shifted_Rat_Remez(x);
+            const float h = x - 0.625F;
+            return hi - (1.25F * h + (r - lo));
+        }
 
-        /*  From this, compute 2 * asin(z) and return.                        */
-        return 2.0F * (z + z * rat);
+        else
+        {
+            const float z_sq = 0.5F * (1.0F - x);
+            const float z = tmpl_Float_Sqrt(z_sq);
+            const float r = tmpl_Float_Arcsin_Aux_Tail_Rat_Remez(z_sq);
+
+            const float z_hi = tmpl_Float_Even_High_Split(z);
+            const float z_sq_lo = z_sq - z_hi * z_hi;
+            const float err = z_sq_lo - (z - z_hi) * (z + z_hi);
+
+            const float low_bits = z * r + 1.6F * err;;
+            return 2.0F * (z + low_bits);
+        }
     }
 }
 /*  End of tmpl_Float_Arccos_Tail_End.                                        */

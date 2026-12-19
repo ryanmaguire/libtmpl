@@ -125,6 +125,9 @@
 /*  Common math constants like pi / 2 found here.                             */
 #include <libtmpl/include/constants/tmpl_math_constants.h>
 
+/*  Splitting functions used for double-double arithmetic found here.         */
+#include <libtmpl/include/tmpl_split.h>
+
 /*  The square root function is provided here.                                */
 #include <libtmpl/include/tmpl_math.h>
 
@@ -185,10 +188,14 @@ TMPL_UNSEQUENCED
         {
             const double z_sq = 0.5 * (1.0 - x);
             const double z = tmpl_Double_Sqrt(z_sq);
-            const double rat = tmpl_Double_Arcsin_Aux_Tail_Rat_Remez(z_sq);
+            const double r = tmpl_Double_Arcsin_Aux_Tail_Rat_Remez(z_sq);
 
-            /*  From this, compute 2 * asin(z) and return.                    */
-            return 2.0 * (z + z * rat);
+            const double z_hi = tmpl_Double_Even_High_Split(z);
+            const double z_sq_lo = z_sq - z_hi * z_hi;
+            const double err = z_sq_lo - (z - z_hi) * (z + z_hi);
+
+            const double low_bits = z * r + 1.6 * err;;
+            return 2.0 * (z + low_bits);
         }
     }
 }
