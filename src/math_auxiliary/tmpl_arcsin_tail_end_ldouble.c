@@ -143,7 +143,7 @@ TMPL_UNSEQUENCED
          *  of 1. To improve the precision and speed we use a small rational  *
          *  Remez approximation on the interval [1/2, 3/4] for such x.        */
         if (x > -0.75L)
-            return -tmpl_LDouble_Arcsin_Aux_Shifted_Rat_Remez(-x);
+            return -tmpl_LDouble_Arcsin_Shifted_Rat_Remez(-x);
 
         /*  For larger x, use the reflection formula with sqrt((1 - |x|) / 2).*/
         else
@@ -169,7 +169,7 @@ TMPL_UNSEQUENCED
         /*  The spike in the error is symmetric, we need to handle [1/2, 3/4] *
          *  carefully to avoid the error getting above 1 ULP.                 */
         if (x < 0.75L)
-            return tmpl_LDouble_Arcsin_Aux_Shifted_Rat_Remez(x);
+            return tmpl_LDouble_Arcsin_Shifted_Rat_Remez(x);
 
         /*  For all other positive x, use the reflection formula.             */
         else

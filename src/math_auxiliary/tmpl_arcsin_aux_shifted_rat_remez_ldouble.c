@@ -621,10 +621,7 @@ TMPL_UNSEQUENCED
         const long double num = TMPL_POLYC_EVAL(s);
         const long double den = TMPL_POLYD_EVAL(s);
         const long double rat = num / den;
-
-        /*  Compute asin(x) from the rational approximation.                  */
-        const long double low_bits = ASIN_9_16_LO + h * rat;
-        return ASIN_9_16_HI + (1.25L * h + low_bits);
+        return h * rat;
     }
 
     /*  Right half, 5/8 <= x <= 3/4, centered at 11/16.                       */
@@ -638,10 +635,7 @@ TMPL_UNSEQUENCED
         const long double num = TMPL_POLYA_EVAL(s);
         const long double den = TMPL_POLYB_EVAL(s);
         const long double rat = num / den;
-
-        /*  Compute asin(x) from the rational approximation.                  */
-        const long double low_bits = ASIN_11_16_LO + h * rat;
-        return ASIN_11_16_HI + (1.375L * h + low_bits);
+        return h * rat;
     }
 }
 /*  End of tmpl_LDouble_Arcsin_Aux_Shifted_Rat_Remez.                         */

@@ -62,6 +62,35 @@
 
 #endif
 
+/*  64-bit long double uses one interval, the same as double.                 */
+#if TMPL_LDOUBLE_TYPE == TMPL_LDOUBLE_64_BIT
+
+TMPL_CONST_FUNC
+TMPL_ALWAYS_INLINE
+long double
+tmpl_LDouble_Arcsin_Shifted_Rat_Remez(const long double x)
+TMPL_UNSEQUENCED
+{
+    /*  asin(5/8) to extra precision using two doubles.                       */
+    const long double asin_five_eigths_hi = ASIN_5_8_HI;
+    const long double asin_five_eigths_lo = ASIN_5_8_LO;
+
+    /*  The approximation is centered about 5/8, compute the shift.           */
+    const long double h = x - 0.625L;
+
+    /*  Evaluate the rational Remez approximation.                            */
+    const long double rat = tmpl_LDouble_Arcsin_Aux_Shifted_Rat_Remez(x);
+
+    /*  The approximation is for asin(x) - asin(5/8) - 1.25 * (x - 5/8).      *
+     *  Compute asin(x) from this.                                            */
+    const long double low_bits = asin_five_eigths_lo + rat;
+    return asin_five_eigths_hi + (1.25L * h + low_bits);
+}
+/*  End of tmpl_Double_Arcsin_Aux_Shifted_Rat_Remez.                          */
+
+#else
+/*  Else for #if TMPL_LDOUBLE_TYPE == TMPL_LDOUBLE_64_BIT.                    */
+
 /*  Computes a degree (6, 6) Remez approximation for asin(x) on [1/2, 3/4].   */
 TMPL_CONST_FUNC
 TMPL_ALWAYS_INLINE
@@ -88,6 +117,9 @@ TMPL_UNSEQUENCED
     }
 }
 /*  End of tmpl_Double_Arcsin_Aux_Shifted_Rat_Remez.                          */
+
+#endif
+/*  End of #if TMPL_LDOUBLE_TYPE == TMPL_LDOUBLE_64_BIT.                      */
 
 /*  Undefine everything to avoid collisions with other macros.                */
 #include <libtmpl/include/tmpl_math_undef.h>
