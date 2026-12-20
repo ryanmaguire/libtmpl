@@ -143,7 +143,8 @@ static const float tmpl_float_sqrt_data[2] = {
 float tmpl_Float_Sqrt(float x)
 {
     /*  Union of a float and the bits representing a float.                   */
-    tmpl_IEEE754_Float w;
+    tmpl_IEEE754_Float w, hi;
+    float err;
 
     /*  Integer for indexing the arrays defined above.                        */
     unsigned int ind;
@@ -300,7 +301,11 @@ float tmpl_Float_Sqrt(float x)
     /*  The Remez polynomial for single precision sqrt is nearly accurate to  *
      *  full single precision, the error is only a few ULP. To get down to    *
      *  1 ULP or less, apply an iteration of Newton's method.                 */
-    return 0.5F * (w.r + x / w.r);
+    w.r =  0.5F * (w.r + x / w.r);
+    hi = w;
+    hi.bits.man1 = 0x00U;
+    err = (x - hi.r * hi.r) - (w.r - hi.r) * (w.r + hi.r);
+    return w.r + 0.5F * err / w.r;
 }
 /*  End of tmpl_Float_Sqrt.                                                   */
 

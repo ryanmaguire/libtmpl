@@ -194,7 +194,7 @@ TMPL_UNSEQUENCED
             const double z_sq_lo = z_sq - z_hi * z_hi;
             const double err = z_sq_lo - (z - z_hi) * (z + z_hi);
 
-            const double low_bits = z * r + 1.6 * err;;
+            const double low_bits = z * r + 1.6 * err;
             return 2.0 * (z + low_bits);
         }
     }

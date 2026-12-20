@@ -41,7 +41,7 @@
  *                  Computes sqrt(x) near x = 1 using a Remez polynomial.     *
  *      Method:                                                               *
  *          Use a combination of square root rules, Remez polynomials, and    *
- *          Halley's method. That is, sqrt(x) is computed as follows:         *
+ *          Newton's method. That is, sqrt(x) is computed as follows:         *
  *                                                                            *
  *              If x < 0:                                                     *
  *                  return Not-a-Number.                                      *
@@ -73,32 +73,31 @@
  *              f(s) = ---------------                                        *
  *                            s                                               *
  *                                                                            *
- *          on the interval [0, 1 / 128]. y is now accurate to sqrt(x) to     *
- *          about 9 or 10 decimals. We improve this to double precision,      *
- *          correctly rounded if hardware FMA is available, by applying 1     *
- *          iteration of Halley's method. That is:                            *
+ *          on the interval [0, 1 / 128]. y now approximates sqrt(1.m) to     *
+ *          about 9 or 10 decimals. Scaling this by 2^{b/2} gives us an       *
+ *          approximation for sqrt(x) to about 9 or 10 decimals. We can       *
+ *          double this using Newton's method. We have:                       *
  *                                                                            *
  *                    y ~ sqrt(x)                                             *
  *              y^2 - x ~ 0                                                   *
  *                 f(y) = y^2 - x                                             *
  *                f'(y) = 2y                                                  *
- *               f''(y) = 2                                                   *
  *                                                                            *
- *          Apply Halley's method for 1 iteration:                            *
+ *          Apply Newton's method for 1 iteration:                            *
  *                                                                            *
- *                  out = y - 2 f(y) f'(y) / (2 f'(y)^2 - f(y) f''(y))        *
- *                      = y - 2 (y^2 - x) (2y) / (8y^2 - 2(y^2 - x)           *
- *                      = y - 2y (y^2 - x) / (3y^2 + x)                       *
- *                      = y + 2y (x - y^2) / (3y^2 + x)                       *
+ *                  out = y - f(y) / f'(y)                                    *
+ *                      = y - (y^2 - x) / (2y)                                *
+ *                      = (2y^2 - y^2 + x) / (2y)                             *
+ *                      = (y^2 + x) / (2y)                                    *
+ *                      = (y + x / y) / 2                                     *
  *                                                                            *
- *          Lastly, since 2^{b/2} is not an integer for odd valued b, use the *
- *          fact that for odd b we have b = 2k+1, so b/2 = k+1/2, and thus:   *
+ *          The correct the rounding, we set hi = 2^-16 * floor(2^16 * out)   *
+ *          and then create a compensation term for the square root:          *
  *                                                                            *
- *              2^{b/2} = 2^{k + 1/2}                                         *
- *                      = 2^{k} * 2^{1/2}                                     *
- *                      = sqrt(2) * 2^{k}                                     *
+ *              error = ((x - hi * hi) - (out - hi) * (out + hi)) / (2 * out) *
  *                                                                            *
- *          Precompute sqrt(2) and multiply the result by this if b is odd.   *
+ *          This error term contains the lower order bits of sqrt(x). Adding  *
+ *          this to the output gives us sqrt(x).                              *
  *      Error:                                                                *
  *          Based on 788,968,857 samples with 0 < x < 10^6.                   *
  *              max relative error: 0.0000000000000000E+00                    *
@@ -110,9 +109,10 @@
  *          available, the peak error is bounded by 1 ULP.                    *
  *  Portable Version:                                                         *
  *      Called Functions:                                                     *
- *          tmpl_math.h:                                                      *
+ *          src/math_auxiliary/                                               *
  *              tmpl_Double_Sqrt_Pade:                                        *
  *                  Computes sqrt(x) via a Pade approximant.                  *
+ *          src/math/                                                         *
  *              tmpl_Double_Is_NaN_Or_Inf:                                    *
  *                  Determines of a double is NaN or infinity.                *
  *              tmpl_Double_Pow2:                                             *
@@ -123,19 +123,19 @@
  *          Similar to the IEEE-754 method but without the lookup table. Put  *
  *          x into scientific form x = m * 2^b with 1 <= m < 2. Compute       *
  *          sqrt(m) using a Pade approximant. We double the precision of the  *
- *          Pade approximant by applying one iteration of Newton's method.    *
+ *          Pade approximant by applying one iteration of Halley's method,    *
+ *          instead of Newton's method.                                       *
  *  Notes:                                                                    *
- *      libtmpl implements sqrt using assembly code for architectures that    *
- *      support built-in sqrt. This includes x86, x86_64, and arm64 devices.  *
- *      This is much faster than the C code provided, so it is advised        *
- *      that you not use this code unless you need to. This file will not be  *
- *      compiled unless NO_ASM=1 is passed to the Makefile, or if your        *
- *      machine uses an architecture that lacks built-in sqrt.                *
+ *      1.) libtmpl provides double-precision sqrt using assembly on several  *
+ *          architectures. This is significantly faster than the C code       *
+ *          provided below. This implementation should only be used on        *
+ *          machines that lack a hardware square root. To force the use of    *
+ *          this file, set NO_ASM=ON when using the Makefile.                 *
  ******************************************************************************
  *                                DEPENDENCIES                                *
  ******************************************************************************
  *  1.) tmpl_config.h:                                                        *
- *          Header file containing the TMPL_ALWAYS_INLINE macro.              *
+ *          Header file containing the TMPL_USE_MATH_ALGORITHMS macro.        *
  *  2.) tmpl_ieee754_double.h:                                                *
  *          Header file containing the IEEE data type.                        *
  *  3.) tmpl_attributes.h:                                                    *
@@ -158,9 +158,6 @@
 
 /*  Macros providing C23 attributes (for optimization) are found here.        */
 #include <libtmpl/include/tmpl_attributes.h>
-
-/*  Functions that guard against aggressive optimizations found here.         */
-#include <libtmpl/include/tmpl_split.h>
 
 /*  Common math constants like sqrt(2) found here.                            */
 #include <libtmpl/include/constants/tmpl_math_constants.h>
@@ -189,6 +186,12 @@ TMPL_UNSEQUENCED
 {
     /*  Union of a double and the bits representing a double.                 */
     tmpl_IEEE754_Double w;
+
+    /*  Union for the high part of sqrt(x), used to compute the error term.   */
+    tmpl_IEEE754_Double hi;
+
+    /*  Error term for sqrt(x), used to achieve correct rounding.             */
+    double err;
 
     /*  Integer for indexing the arrays defined above.                        */
     unsigned int ind;
@@ -237,12 +240,12 @@ TMPL_UNSEQUENCED
          *  In total, we have:                                                *
          *                                                                    *
          *      exponent = 1023 - ((1023 - expo) + 53) / 2                    *
-         *               = 485 + (n + 1) / 2                                  *
+         *               = 485 + (expo + 1) / 2                               *
          *                                                                    *
          *  Where division, "/", means integer division. Using bit-wise shift *
          *  this is equivalent to:                                            *
          *                                                                    *
-         *      exponent = 0x1E5 + ((n + 1) >> 1)                             *
+         *      exponent = 0x1E5 + ((expo + 1) >> 1)                          *
          *                                                                    *
          *  where 0x1E5 is 485 in hexadecimal. Compute this.                  */
         exponent = 0x1E5U + ((w.bits.expo + 0x01U) >> 1U);
@@ -345,7 +348,29 @@ TMPL_UNSEQUENCED
     if (parity)
         w.r *= tmpl_double_sqrt_two;
 
-    /*  Apply 1 iteration of Halley's method and return.                      */
+    /*  The quicker Halley's method used for normal numbers has the fault of  *
+     *  causing underflow for very small inputs and overflow for very large   *
+     *  ones. We need to be able to compute w^2 as an intermediate step,      *
+     *  which may cause problems. Newton's method only requires w in the      *
+     *  intermediate steps, but the convergence is slower, quadratic instead  *
+     *  of cubic. For very small and very large numbers use Newton's method.  */
+    if (TMPL_DOUBLE_EXPO_BITS(w) <= TMPL_DOUBLE_UBIAS - 0x200U ||
+        TMPL_DOUBLE_EXPO_BITS(w) >= TMPL_DOUBLE_UBIAS + 0x1FFU)
+    {
+        /*  Apply 1 iteration of Newton's method to imrpove the accuracy.     */
+        w.r = 0.5 * (w.r + x / w.r);
+
+        /*  Produce the correctly rounded result. Zero out the lower order    *
+         *  bits of the output and use this as a correction term.             */
+        hi = w;
+        hi.bits.man3 = 0x00U;
+        err = (x - hi.r * hi.r) - (w.r - hi.r) * (w.r + hi.r);
+
+        /*  Add the componensation term and return.                           */
+        return  w.r + 0.5 * err / w.r;
+    }
+
+    /*  Otherwise apply a single iteration of Halley's method and return.     */
     return w.r + 2.0 * w.r * (x - w.r * w.r) / (3.0 * w.r * w.r + x);
 }
 /*  End of tmpl_Double_Sqrt.                                                  */

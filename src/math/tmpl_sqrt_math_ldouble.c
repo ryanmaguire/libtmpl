@@ -102,8 +102,10 @@
  *                                                                            *
  *          Apply Halley's method for 1 iteration:                            *
  *                                                                            *
- *                  out = y - 2f'(y)f(y)/(2f'(y)^2 - f(y)f''(y))              *
- *                      = y (y^2 + 3x) / (x + 3y^2)                           *
+ *                  out = y - 2 f(y) f'(y) / (2 f'(y)^2 - f(y) f''(y))        *
+ *                      = y - 2 (y^2 - x) (2y) / (8y^2 - 2(y^2 - x)           *
+ *                      = y - 2y (y^2 - x) / (3y^2 + x)                       *
+ *                      = y + 2y (x - y^2) / (3y^2 + x)                       *
  *                                                                            *
  *          The intermediate computation of y^2 causes issues when the input  *
  *          is very small (underflow) or very large (overflow). To avoid this *
@@ -191,7 +193,8 @@ TMPL_UNSEQUENCED
 long double tmpl_LDouble_Sqrt(long double x)
 {
     /*  Union of a long double and the bits representing a long double.       */
-    tmpl_IEEE754_LDouble w;
+    tmpl_IEEE754_LDouble w, hi;
+    long double err;
 
     /*  Integer for indexing the pre-computed square root array.              */
     unsigned int ind;
@@ -346,8 +349,28 @@ long double tmpl_LDouble_Sqrt(long double x)
      *  sqrt(u/t) by sqrt(t) using the table, giving us sqrt(u).              */
     w.r *= tmpl_ldouble_sqrt_data[parity] * tmpl_ldouble_sqrt_table[ind];
 
-    /*  Apply 1 iteration of Newton's method and return.                      */
-    return w.r + 0.5L * (x - w.r * w.r) / w.r;
+    /*  The quicker Halley's method used for normal numbers has the fault of  *
+     *  causing underflow for very small inputs and overflow for very large   *
+     *  ones. We need to be able to compute w^2 as an intermediate step,      *
+     *  which may cause problems. Newton's method only requires w in the      *
+     *  intermediate steps, but the convergence is slower, quadratic instead  *
+     *  of cubic. For very small and very large numbers use Newton's method.  */
+    if (TMPL_LDOUBLE_EXPO_BITS(w) <= TMPL_LDOUBLE_UBIAS - 0x2000U ||
+        TMPL_LDOUBLE_EXPO_BITS(w) >= TMPL_LDOUBLE_UBIAS + 0x2000U)
+    {
+        /*  Apply 1 iteration of Newton's method to imrpove the accuracy.     */
+        w.r = 0.5 * (w.r + x / w.r);
+
+        /*  Produce the correctly rounded result. Zero out the lower order    *
+         *  bits of the output and use this as a correction term.             */
+        hi = w;
+        hi.bits.man3 = 0x00U;
+        err = (x - hi.r * hi.r) - (w.r - hi.r) * (w.r + hi.r);
+        return w.r + 0.5L * err / w.r;
+    }
+
+    /*  Otherwise apply a single iteration of Halley's method and return.    */
+    return w.r + 2.0L * w.r * (x - w.r * w.r) / (3.0L * w.r * w.r + x);
 }
 /*  End of tmpl_LDouble_Sqrt.                                                 */
 
