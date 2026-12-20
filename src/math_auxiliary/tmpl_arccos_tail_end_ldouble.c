@@ -148,7 +148,7 @@ TMPL_UNSEQUENCED
         if (x > -0.75L)
         {
             const long double
-                asin_x = -tmpl_LDouble_Arcsin_Aux_Shifted_Rat_Remez(-x);
+                asin_x = -tmpl_LDouble_Arcsin_Shifted_Rat_Remez(-x);
 
             return tmpl_ldouble_pi_by_two_lo -
                    (asin_x - tmpl_ldouble_pi_by_two_hi);
@@ -178,7 +178,7 @@ TMPL_UNSEQUENCED
         if (x < 0.75L)
         {
             const long double
-                asin_x = tmpl_LDouble_Arcsin_Aux_Shifted_Rat_Remez(x);
+                asin_x = tmpl_LDouble_Arcsin_Shifted_Rat_Remez(x);
 
             return tmpl_ldouble_pi_by_two_lo -
                    (asin_x - tmpl_ldouble_pi_by_two_hi);

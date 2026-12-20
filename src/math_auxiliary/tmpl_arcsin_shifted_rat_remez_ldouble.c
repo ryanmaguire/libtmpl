@@ -113,7 +113,7 @@ TMPL_UNSEQUENCED
     {
         const long double h = x - 0.6875L;
         const long double low_bits = ASIN_11_16_LO + r;
-        return ASIN_11_16_HI + (1.25L * h + low_bits);
+        return ASIN_11_16_HI + (1.375L * h + low_bits);
     }
 }
 /*  End of tmpl_Double_Arcsin_Aux_Shifted_Rat_Remez.                          */
