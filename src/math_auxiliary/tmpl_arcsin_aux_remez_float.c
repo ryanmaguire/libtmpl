@@ -91,8 +91,8 @@
 #include <libtmpl/include/tmpl_math_auxiliary.h>
 
 /*  Coefficients for the Remez polynomial.                                    */
-#define A00 (+1.6666528409891831422883947932200527995630642732026E-01F)
-#define A01 (+7.5704573090386026083598767097110806696653559217707E-02F)
+#define A00 (+1.6666528223849562907349345929385155190513714561661E-01F)
+#define A01 (+7.5705048500258119144342282285374335038046382949725E-02F)
 
 /*  Helper macro for evaluating a polynomial via Horner's method.             */
 #define TMPL_POLY_EVAL(z) A00 + z * A01
