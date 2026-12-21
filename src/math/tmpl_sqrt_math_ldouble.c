@@ -797,12 +797,11 @@ long double tmpl_LDouble_Sqrt(long double x)
          *  Halley's method only needs one. Nevertheless, we avoid overflow   *
          *  and underflow.                                                    */
         w.r = 0.5L * (w.r + x / w.r);
-        return 0.5L * (w.r + x / w.r);
+        return w.r + 0.5L * (x - w.r * w.r) / w.r;
     }
 
     /*  Apply 1 iteration of Halley's method and return.                      */
-    w2 = w.r * w.r;
-    return w.r * (w2 + 3.0L * x) / (x + 3.0L * w2);
+    return w.r + 2.0L * w.r * (x - w.r * w.r) / (3.0L * w.r * w.r + x);
 }
 /*  End of tmpl_LDouble_Sqrt.                                                 */
 
