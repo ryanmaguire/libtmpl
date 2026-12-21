@@ -135,6 +135,39 @@
 /*  Function prototype / forward declaration found here.                      */
 #include <libtmpl/include/tmpl_math_auxiliary.h>
 
+#if TMPL_LDOUBLE_TYPE == TMPL_LDOUBLE_64_BIT
+
+
+#else
+
+#if TMPL_LDOUBLE_TYPE == TMPL_LDOUBLE_DOUBLEDOUBLE
+
+#elif TMPL_LDOUBLE_TYPE == TMPL_LDOUBLE_128_BIT
+
+#define PI_M_ACOS_11_16_HI (+2.3288370922211325796882940026208843779507963E+00L)
+#define PI_M_ACOS_11_16_LO (-1.9095630437396612508610756367624366615413819E-35L)
+#define ACOS_11_16_HI (+8.127555613686606587743493806586185158247689811244E-01L)
+#define ACOS_11_16_LO (+9.517234519272627329585700959932183021700040522876E-36L)
+
+#define PI_M_ACOS_9_16_HI (+2.16820274344024683353513205792400014192895405E+00L)
+#define PI_M_ACOS_9_16_LO (-5.58532985907266791971197376022488778542561121E-35L)
+#define ACOS_9_16_HI (+9.7338991014954640492751132535550275184661126548717E-01L)
+#define ACOS_9_16_LO (+4.6274902674614615018094682194556694260542321800663E-35L)
+#else
+
+#define PI_M_ACOS_11_16_HI (+2.3288370922211325795853770204146826472424436E+00L)
+#define PI_M_ACOS_11_16_LO (+1.0291698220620171161272226291830749138924363E-19L)
+#define ACOS_11_16_HI (+8.127555613686606587648016131186778920891811139882E-01L)
+#define ACOS_11_16_LO (+9.547767539940633252822386408877329585700959932183E-21L)
+
+#define PI_M_ACOS_9_16_HI (+2.16820274344024683361130401149097224333672784E+00L)
+#define PI_M_ACOS_9_16_LO (-7.61719535669721572610723834152391971197376022E-20L)
+#define ACOS_9_16_HI (+9.7338991014954640490150494791521396109601482748985E-01L)
+#define ACOS_9_16_LO (+2.6006377440288837025499112611932018094682194556694E-20L)
+
+#endif
+
+
 /*  Function for computing acos(x) for 1/2 <= |x| < 1.                        */
 TMPL_CONST_FUNC
 TMPL_ALWAYS_INLINE
@@ -147,11 +180,20 @@ TMPL_UNSEQUENCED
     {
         if (x > -0.75L)
         {
-            const long double
-                asin_x = -tmpl_LDouble_Arcsin_Shifted_Rat_Remez(-x);
+            const long double r = tmpl_LDouble_Arcsin_Aux_Shifted_Rat_Remez(-x);
 
-            return tmpl_ldouble_pi_by_two_lo -
-                   (asin_x - tmpl_ldouble_pi_by_two_hi);
+            if (x > -0.625L)
+            {
+                const long double h = -(x + 0.5625L);
+                const long double low_bits = ACOS_11_16_LO + r;
+                return PI_M_ACOS_9_16_HI + (1.25L * h + low_bits);
+            }
+            else
+            {
+                const long double h = -(x + 0.6875L);
+                const long double low_bits = PI_M_ACOS_11_16_LO + r;
+                return PI_M_ACOS_11_16_HI + (1.375L * h + low_bits);
+            }
         }
 
         /*  For negative x we have (1 - |x|) / 2 = (1 + x) / 2. We then use   *
@@ -177,11 +219,23 @@ TMPL_UNSEQUENCED
     {
         if (x < 0.75L)
         {
-            const long double
-                asin_x = tmpl_LDouble_Arcsin_Shifted_Rat_Remez(x);
+            const long double r = tmpl_LDouble_Arcsin_Aux_Shifted_Rat_Remez(x);
 
-            return tmpl_ldouble_pi_by_two_lo -
-                   (asin_x - tmpl_ldouble_pi_by_two_hi);
+            /*  Left half, 1/2 <= x < 5/8, centered at 9/16.                  */
+            if (x < 0.625L)
+            {
+                const long double h = x - 0.5625L;
+                const long double low_bits = r - ACOS_9_16_LO;
+                return ACOS_9_16_HI - (1.25L * h + low_bits);
+            }
+
+            /*  Right half, 5/8 <= x <= 3/4, centered at 11/16.               */
+            else
+            {
+                const long double h = x - 0.6875L;
+                const long double low_bits = r - ACOS_11_16_LO;
+                return ACOS_11_16_HI - (1.375L * h + low_bits);
+            }
         }
 
         /*  Compute (asin(z) - z) / z using a Remez approximation.            */
@@ -201,3 +255,5 @@ TMPL_UNSEQUENCED
     }
 }
 /*  End of tmpl_LDouble_Arccos_Tail_End.                                      */
+
+#endif
