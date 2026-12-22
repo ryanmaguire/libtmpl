@@ -214,6 +214,15 @@
 /*  Only implement this if the user requested libtmpl algorithms.             */
 #if TMPL_USE_MATH_ALGORITHMS == 1
 
+/*  The code below is the scalar version of arccos. The SIMD version is found *
+ *  in src/math/simd/. To prevent the compiler from generating SIMD clones    *
+ *  for the scalar function, undefine the SIMD declaration macro and set it   *
+ *  to be empty. We'll restore this after tmpl_math.h is included.            */
+#if TMPL_USE_SIMD_FAST_MATH == 1
+#undef TMPL_SIMD_DECL
+#define TMPL_SIMD_DECL
+#endif
+
 /*  Macros providing C23 attributes (for optimization) are found here.        */
 #include <libtmpl/include/tmpl_attributes.h>
 
@@ -228,6 +237,14 @@
 
 /*  Function prototype / forward, absolute value, and NaN found here.         */
 #include <libtmpl/include/tmpl_math.h>
+
+/*  Now that tmpl_math.h has been included, we can restore the SIMD macro.    *
+ *  This is only necessary if the monster build is being used and every .c    *
+ *  file is included into one monster file.                                   */
+#if TMPL_USE_SIMD_FAST_MATH == 1
+#undef TMPL_SIMD_DECL
+#define TMPL_SIMD_DECL _Pragma("omp declare simd")
+#endif
 
 /*  Check for IEEE-754 support.                                               */
 #if TMPL_HAS_IEEE754_DOUBLE == 1
