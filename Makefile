@@ -389,6 +389,11 @@ CONFIG_FLAGS += $(NATIVE_FLAGS)
 ASM_FLAGS += $(NATIVE_FLAGS)
 endif
 
+# If SIMD_FAST_MATH is not set, exclude all SIMD source code.
+ifeq ($(filter $(TRUTH_VALUES), $(SIMD_FAST_MATH)),)
+EXCLUDE += ! -name "*simd*.c"
+endif
+
 # Variables for assembly sources (FASM, GAS, or C with inline assembly).
 FASM_SRCS =
 ASM_SRCS =
