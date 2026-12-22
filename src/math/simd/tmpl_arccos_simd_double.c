@@ -133,14 +133,17 @@
 /*  Auxiliary helper function for computing (asin(x) - x) / x found here.     */
 #include <libtmpl/include/tmpl_math_auxiliary.h>
 
+/*  Only compiled if libtmpl algorithms are requested with SIMD fast math.    */
+#if TMPL_USE_MATH_ALGORITHMS == 1 && TMPL_USE_SIMD_FAST_MATH == 1
+
 /*  Forward declaration / function prototype.                                 */
 TMPL_SIMD_CLONE_ATTRIBUTES
 extern double tmpl_Double_Arccos_SIMD(const double x);
 
 /*  Near-branchless double-precision inverse cosine (acos equivalent).        */
 TMPL_SIMD_DECL
-TMPL_SIMD_CLONE_ATTRIBUTES
 TMPL_CONST_FUNC
+TMPL_SIMD_CLONE_ATTRIBUTES
 double
 tmpl_Double_Arccos_SIMD(const double x)
 TMPL_UNSEQUENCED
@@ -205,6 +208,9 @@ TMPL_UNSEQUENCED
 
 /*  Export SIMD clones so that they may be used when calling the function.    */
 TMPL_SIMD_CLONE_EXPORT_DOUBLE(tmpl_Double_Arccos);
+
+#endif
+/*  End of #if TMPL_USE_MATH_ALGORITHMS == 1 && TMPL_USE_SIMD_FAST_MATH == 1. */
 
 #endif
 /*  End of include guard.                                                     */

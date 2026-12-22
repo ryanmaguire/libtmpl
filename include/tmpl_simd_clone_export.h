@@ -32,7 +32,15 @@
 #ifndef TMPL_SIMD_CLONE_EXPORT_H
 #define TMPL_SIMD_CLONE_EXPORT_H
 
+/*  Macro for creating strings from inputs found here.                        */
 #include <libtmpl/include/helper/tmpl_to_string.h>
+
+/*  With -fcf-protection, functions reached via the PLT start with endbr64.   */
+#ifdef __CET__
+#define TMPL_SIMD_CLONE_ENTRY "endbr64\n\t"
+#else
+#define TMPL_SIMD_CLONE_ENTRY ""
+#endif
 
 /******************************************************************************
  *  Macro Name:                                                               *
@@ -45,10 +53,15 @@
  *          must exist (possibly hidden).                                     *
  ******************************************************************************/
 #define TMPL_SIMD_CLONE_ALIAS(vabi, func)                                      \
+    ".hidden _ZGV" vabi "_" TMPL_TO_STRING(func##_SIMD) "\n\t"                 \
     ".globl _ZGV" vabi "_" TMPL_TO_STRING(func) "\n\t"                         \
     ".type _ZGV" vabi "_" TMPL_TO_STRING(func) ", @function\n\t"               \
-    ".set _ZGV" vabi "_" TMPL_TO_STRING(func) ", _ZGV" vabi "_"                \
-    TMPL_TO_STRING(func##_SIMD) "\n\t"
+    ".p2align 4\n"                                                             \
+    "_ZGV" vabi "_" TMPL_TO_STRING(func) ":\n\t"                               \
+    TMPL_SIMD_CLONE_ENTRY                                                      \
+    "jmp _ZGV" vabi "_" TMPL_TO_STRING(func##_SIMD) "\n\t"                     \
+    ".size _ZGV" vabi "_" TMPL_TO_STRING(func) ", "                            \
+    ".-_ZGV" vabi "_" TMPL_TO_STRING(func) "\n\t"
 
 /******************************************************************************
  *  Macro Name:                                                               *
@@ -61,6 +74,7 @@
  ******************************************************************************/
 #define TMPL_SIMD_CLONE_EXPORT_DOUBLE(function)                                \
 __asm__(                                                                       \
+    ".pushsection .text\n\t"                                                   \
     TMPL_SIMD_CLONE_ALIAS("bN2v", function)                                    \
     TMPL_SIMD_CLONE_ALIAS("bM2v", function)                                    \
     TMPL_SIMD_CLONE_ALIAS("cN4v", function)                                    \
@@ -69,11 +83,13 @@ __asm__(                                                                       \
     TMPL_SIMD_CLONE_ALIAS("dM4v", function)                                    \
     TMPL_SIMD_CLONE_ALIAS("eN8v", function)                                    \
     TMPL_SIMD_CLONE_ALIAS("eM8v", function)                                    \
+    ".popsection .text\n"                                                      \
 )
 
 /*  x86_64 SIMD clones of a function float -> float.                          */
 #define TMPL_SIMD_CLONE_EXPORT_FLOAT(function)                                 \
 __asm__(                                                                       \
+    ".pushsection .text\n\t"                                                   \
     TMPL_SIMD_CLONE_ALIAS("bN4v", function)                                    \
     TMPL_SIMD_CLONE_ALIAS("bM4v", function)                                    \
     TMPL_SIMD_CLONE_ALIAS("cN8v", function)                                    \
@@ -82,6 +98,7 @@ __asm__(                                                                       \
     TMPL_SIMD_CLONE_ALIAS("dM8v", function)                                    \
     TMPL_SIMD_CLONE_ALIAS("eN16v", function)                                   \
     TMPL_SIMD_CLONE_ALIAS("eM16v", function)                                   \
+    ".popsection .text\n"                                                      \
 )
 
 /*  Attributes used to hide the _SIMD versions of a function and to ensure    *
