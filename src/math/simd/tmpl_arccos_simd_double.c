@@ -121,9 +121,6 @@
 /*  Macros providing C23 attributes (for optimization) are found here.        */
 #include <libtmpl/include/tmpl_attributes.h>
 
-/*  Macros for exporting SIMD clones given here.                              */
-#include <libtmpl/include/tmpl_simd_clone_export.h>
-
 /*  Both pi and pi / 2 are needed for the implementation.                     */
 #include <libtmpl/include/constants/tmpl_math_constants.h>
 
@@ -137,13 +134,11 @@
 #if TMPL_USE_MATH_ALGORITHMS == 1 && TMPL_USE_SIMD_FAST_MATH == 1
 
 /*  Forward declaration / function prototype.                                 */
-TMPL_SIMD_CLONE_ATTRIBUTES
 extern double tmpl_Double_Arccos_SIMD(const double x);
 
 /*  Near-branchless double-precision inverse cosine (acos equivalent).        */
 TMPL_SIMD_DECL
 TMPL_CONST_FUNC
-TMPL_SIMD_CLONE_ATTRIBUTES
 double
 tmpl_Double_Arccos_SIMD(const double x)
 TMPL_UNSEQUENCED
@@ -205,9 +200,6 @@ TMPL_UNSEQUENCED
     return (abs_x > 1.0 ? TMPL_NAN : out);
 }
 /*  End of tmpl_Double_Arccos.                                                */
-
-/*  Export SIMD clones so that they may be used when calling the function.    */
-TMPL_SIMD_CLONE_EXPORT_DOUBLE(tmpl_Double_Arccos);
 
 #endif
 /*  End of #if TMPL_USE_MATH_ALGORITHMS == 1 && TMPL_USE_SIMD_FAST_MATH == 1. */
