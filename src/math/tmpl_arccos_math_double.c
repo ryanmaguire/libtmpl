@@ -214,15 +214,6 @@
 /*  Only implement this if the user requested libtmpl algorithms.             */
 #if TMPL_USE_MATH_ALGORITHMS == 1
 
-/*  The code below is the scalar version of arccos. The SIMD version is found *
- *  in src/math/simd/. To prevent the compiler from generating SIMD clones    *
- *  for the scalar function, undefine the SIMD declaration macro and set it   *
- *  to be empty. We'll restore this after tmpl_math.h is included.            */
-#if TMPL_USE_SIMD_FAST_MATH == 1
-#undef TMPL_SIMD_DECL
-#define TMPL_SIMD_DECL
-#endif
-
 /*  Macros providing C23 attributes (for optimization) are found here.        */
 #include <libtmpl/include/tmpl_attributes.h>
 
@@ -238,13 +229,7 @@
 /*  Function prototype / forward, absolute value, and NaN found here.         */
 #include <libtmpl/include/tmpl_math.h>
 
-/*  Now that tmpl_math.h has been included, we can restore the SIMD macro.    *
- *  This is only necessary if the monster build is being used and every .c    *
- *  file is included into one monster file.                                   */
-#if TMPL_USE_SIMD_FAST_MATH == 1
-#undef TMPL_SIMD_DECL
-#define TMPL_SIMD_DECL _Pragma("omp declare simd")
-#endif
+#include <libtmpl/include/tmpl_simd.h>
 
 /*  Check for IEEE-754 support.                                               */
 #if TMPL_HAS_IEEE754_DOUBLE == 1
@@ -257,11 +242,20 @@
  *  double rather than checking the entire double. This gives the IEEE-754    *
  *  method a slight performance boost over the portable one below.            */
 
+/*  The acos function can be made branchless, which allows the routines to be *
+ *  vectorized when SIMD support is available. The cost is 2-4 ULP relative   *
+ *  error, and the speedup on systems supporting AVX2 or AVX-512 is 2-4x      *
+ *  when used in a simple for-loop. Check if the user requested this.         */
+#if TMPL_USE_SIMD_FAST_MATH == 1
+
+/*  SIMD branchless implementation found here.                                */
+#include "simd/tmpl_arccos_simd_double.h"
+
+#endif
+/*  End of #if TMPL_USE_SIMD_FAST_MATH == 1.                                  */
+
 /*  Double-precision inverse cosine (acos equivalent).                        */
-TMPL_CONST_FUNC
-double
-tmpl_Double_Arccos(const double x)
-TMPL_UNSEQUENCED
+TMPL_SIMD_SCALAR_DBL_DECL(tmpl_Double_Arccos)
 {
     /*  Declare necessary variables. C89 requires this at the top.            */
     tmpl_IEEE754_Double w;
@@ -315,6 +309,8 @@ TMPL_UNSEQUENCED
     return TMPL_NAN;
 }
 /*  End of tmpl_Double_Arccos.                                                */
+
+TMPL_SIMD_DBL_CLONE(tmpl_Double_Arccos)
 
 #else
 /*  Else for #if TMPL_HAS_IEEE754_DOUBLE == 1.                                */
