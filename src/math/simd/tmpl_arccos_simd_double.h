@@ -133,13 +133,10 @@
 /*  Only compiled if libtmpl algorithms are requested with SIMD fast math.    */
 #if TMPL_USE_MATH_ALGORITHMS == 1 && TMPL_USE_SIMD_FAST_MATH == 1
 
-/*  Forward declaration / function prototype.                                 */
-extern double tmpl_Double_Arccos_SIMD(const double x);
-
 /*  Near-branchless double-precision inverse cosine (acos equivalent).        */
-TMPL_SIMD_DECL
 TMPL_CONST_FUNC
-double
+TMPL_ALWAYS_INLINE
+static double
 tmpl_Double_Arccos_SIMD(const double x)
 TMPL_UNSEQUENCED
 {
