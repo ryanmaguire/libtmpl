@@ -119,7 +119,8 @@ float tmpl_Float_Sinh(float x)
     /*  For |x| > log(FLT_MAX) ~= 88, exp will overflow. Return infinity.     */
     if (w.r > 88.02969193111305F)
     {
-        if (TMPL_FLOAT_IS_NEGATIVE(w))
+        /*  The sign bit of w has been cleared, use x for the sign.           */
+        if (x < 0.0F)
             return -TMPL_INFINITYF;
 
         return TMPL_INFINITYF;
