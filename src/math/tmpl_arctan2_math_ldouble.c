@@ -500,7 +500,10 @@ long double tmpl_LDouble_Arctan2(const long double y, const long double x)
     /*  Otherwise reduce and use the Pade approximant.                        */
     else
     {
-        n = (unsigned int)(8.0L*w.r + 0.25L);
+        /*  Round 8|z| to the nearest integer. This makes the reduced         *
+         *  argument at most 1/16 in magnitude, which is the range where the  *
+         *  Pade approximant is accurate to quadruple precision.              */
+        n = (unsigned int)(8.0L*w.r + 0.5L);
         t = 0.125L * (long double)n;
         t = (w.r - t) / (1.0L + w.r*t);
         out = tmpl_ldouble_atan_n_by_8[n] + tmpl_LDouble_Arctan_Pade(t);

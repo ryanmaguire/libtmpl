@@ -19,14 +19,14 @@
  *                      tmpl_arctan_pade_ldouble_inline                       *
  ******************************************************************************
  *  Purpose:                                                                  *
- *      Computes the (11, 11) Pade approximant of atan(x).                    *
+ *      Computes the (13, 10) Pade approximant of atan(x).                    *
  ******************************************************************************
  *                             DEFINED FUNCTIONS                              *
  ******************************************************************************
  *  Function Name:                                                            *
  *      tmpl_LDouble_Arctan_Pade                                              *
  *  Purpose:                                                                  *
- *      Computes the Pade approximant of order (11, 11) for arctan.           *
+ *      Computes the Pade approximant of order (13, 10) for arctan.           *
  *  Arguments:                                                                *
  *      x (long double):                                                      *
  *          A real number.                                                    *
@@ -39,30 +39,29 @@
  *      Use Horner's method to evaluate the polynomials for the numerator     *
  *      and denominator.                                                      *
  *                                                                            *
- *          atan(x) - x     a0 + a1*x^2 + a2*x^4 + a3*x^6 + a4*x^8 + a5*x^10  *
+ *          atan(x) - x        a1*x^2 + a2*x^4 + ... + a6*x^12                *
  *          ----------- ~= -------------------------------------------------- *
- *               x           1 + b1*x^2 + b2*x^4 + b3*x^6 + b4*x^8 + b5*x^10  *
+ *               x             1 + b1*x^2 + b2*x^4 + ... + b5*x^10            *
  *                                                                            *
  *      Label the rational function as rat and return x*(rat + 1).            *
  *                                                                            *
  *      The coefficients are:                                                 *
  *                                                                            *
- *          ----------------------------------------------                    *
- *          |  n  |        an         |        bn        |                    *
- *          ----------------------------------------------                    *
- *          |  0  |         0         |        1         |                    *
- *          |  1  |      -1 / 3       |     55 / 21      |                    *
- *          |  2  |    -212 / 315     |    330 / 133     |                    *
- *          |  3  |    -178 / 399     |    330 / 323     |                    *
- *          |  4  |  -15292 / 142443  |     55 / 323     |                    *
- *          |  5  |   -1679 / 247401  |     33 / 4199    |                    *
- *          ----------------------------------------------                    *
+ *          -------------------------------------------------                 *
+ *          |  n  |          an          |        bn        |                 *
+ *          -------------------------------------------------                 *
+ *          |  0  |          0           |        1         |                 *
+ *          |  1  |        -1 / 3        |     65 / 23      |                 *
+ *          |  2  |      -256 / 345      |    1430 / 483    |                 *
+ *          |  3  |     -818 / 1449      |   4290 / 3059    |                 *
+ *          |  4  |    -4624 / 27531     |   2145 / 7429    |                 *
+ *          |  5  |  -562621 / 36038079  |    143 / 7429    |                 *
+ *          |  6  | -65536 / 1405485081  |        0         |                 *
+ *          -------------------------------------------------                 *
  *  Notes:                                                                    *
- *      Surprisingly accurate for a fairly large range. For |x| < 0.2,        *
- *      accurate to quadruple precision (10^-34). For |x| < 1.0, accurate to  *
- *      8 decimals (max rel error bounded by 5 x 10^-9). For |x| < 6.0,       *
- *      max relative error is 5.0 x 10^-2. The function becomes unusable for  *
- *      larger arguments.                                                     *
+ *      Accurate to quadruple precision for |x| <= 1/16, where the relative   *
+ *      truncation error is less than 3 x 10^-36. The error grows like x^24,  *
+ *      so larger arguments need to be reduced before using this function.    *
  *                                                                            *
  *      This function is about 3x faster than calling atan directly. Use if   *
  *      you know your argument is small, or if you don't need many decimals.  *
@@ -86,21 +85,22 @@
 #include <libtmpl/include/tmpl_config.h>
 
 /*  Coefficients for the numerator of the Pade approximant of (atan(x) - x)/x.*/
-#define A04 (-6.786553005040399998383191660502584872333E-03L)
-#define A03 (-1.073552227908707342586157269925514065275E-01L)
-#define A02 (-4.461152882205513784461152882205513784461E-01L)
-#define A01 (-6.730158730158730158730158730158730158730E-01L)
+#define A05 (-4.662874112713545053986951569783329489500E-05L)
+#define A04 (-1.561184767922840726332832557473443576168E-02L)
+#define A03 (-1.679561221895318005157822091460535396462E-01L)
+#define A02 (-5.645272601794340924775707384403036576950E-01L)
+#define A01 (-7.420289855072463768115942028985507246377E-01L)
 #define A00 (-3.333333333333333333333333333333333333333E-01L)
 
 /*  Coefficients for the denominator of the Pade approximant.                 */
-#define B05 (7.859014050964515360800190521552750654918E-03L)
-#define B04 (1.702786377708978328173374613003095975232E-01L)
-#define B03 (1.021671826625386996904024767801857585139E+00L)
-#define B02 (2.481203007518796992481203007518796992481E+00L)
-#define B01 (2.619047619047619047619047619047619047619E+00L)
+#define B05 (1.924888948714497240543814779916543276349E-02L)
+#define B04 (2.887333423071745860815722169874814914524E-01L)
+#define B03 (1.402419091206276560967636482510624387055E+00L)
+#define B02 (2.960662525879917184265010351966873706004E+00L)
+#define B01 (2.826086956521739130434782608695652173913E+00L)
 #define B00 (1.000000000000000000000000000000000000000E+00L)
 
-/*  Function for computing the (11, 11) Pade approximant of atan(x).          */
+/*  Function for computing the (13, 10) Pade approximant of atan(x).          */
 TMPL_STATIC_INLINE
 long double tmpl_LDouble_Arctan_Pade(long double x)
 {
@@ -109,7 +109,7 @@ long double tmpl_LDouble_Arctan_Pade(long double x)
     const long double x2 = x*x;
 
     /*  Use Horner's method to evaluate the two polynomials.                  */
-    const long double p = x2*(A00+x2*(A01+x2*(A02+x2*(A03+x2*A04))));
+    const long double p = x2*(A00+x2*(A01+x2*(A02+x2*(A03+x2*(A04+x2*A05)))));
     const long double q = B00+x2*(B01+x2*(B02+x2*(B03+x2*(B04+x2*B05))));
 
     /*  p/q is the Pade approximant for (atan(x) - x)/x. Compute atan(x) by   *
