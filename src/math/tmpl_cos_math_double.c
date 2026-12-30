@@ -64,7 +64,9 @@ TMPL_UNSEQUENCED
         return tmpl_Double_Sin_Precise_Eval(a, da);
     }
 
-    n = tmpl_Double_SinCos_Reduction(x, &a, &da) + 1;
+    /*  The reduction checks the size of its input to pick a method, so it    *
+     *  needs |x|, not x. Cosine is even, meaning cos(x) = cos(|x|).          */
+    n = tmpl_Double_SinCos_Reduction(w.r, &a, &da) + 1;
 
     if (n & 1)
         out = tmpl_Double_Cos_Precise_Eval(a, da);
