@@ -123,7 +123,8 @@ double tmpl_Double_Sinh(double x)
     /*  For |x| > log(DBL_MAX) ~= 709, exp will overflow. Return infinity.    */
     if (w.r > 709.0895657128241)
     {
-        if (TMPL_DOUBLE_IS_NEGATIVE(w))
+        /*  The sign bit of w has been cleared, use x for the sign.           */
+        if (x < 0.0)
             return -TMPL_INFINITY;
 
         return TMPL_INFINITY;
