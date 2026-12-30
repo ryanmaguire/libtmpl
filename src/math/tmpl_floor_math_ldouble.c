@@ -725,10 +725,10 @@ long double tmpl_LDouble_Floor(long double x)
         if (word.w.bits.sign)
         {
             /*  We can compute |x| + 1 by adding 1 to the 1's bit of the word.*
-             *  There are 112 bits in the mantissa, and "exponent" of them    *
-             *  represent the integral part. Shifting 1 up by the difference  *
-             *  will allow us to add to the correct part.                     */
-            const tmpl_UInt64 tmp = word.words.lo + (0x01U << (112U-exponent));
+             *  Setting all of the fractional bits and then adding 1 to the   *
+             *  lowest bit carries into the 1's bit. This also works if the   *
+             *  exponent is 48, where the 1's bit is in the high word.        */
+            const tmpl_UInt64 tmp = (word.words.lo | fractional_bits) + 1U;
 
             /*  Check if there was a carry. If the previous sum overflowed,   *
              *  tmp will now be smaller than the low word, since sums are     *
