@@ -34,7 +34,8 @@
 #define TMPL_TABLES_COSPI_TABLES_H
 
 /*  The values cos(pi * k / 128) for k = 0, 1, ..., 127.                      */
-extern const double tmpl_double_cospi_table[128];
+extern const double tmpl_double_cospi_hi_table[128];
+extern const double tmpl_double_cospi_lo_table[128];
 extern const float tmpl_float_cospi_table[128];
 extern const long double tmpl_ldouble_cospi_table[128];
 

@@ -34,7 +34,8 @@
 #define TMPL_TABLES_SINPI_TABLES_H
 
 /*  The values sin(pi * k / 128) for k = 0, 1, ..., 127.                      */
-extern const double tmpl_double_sinpi_table[128];
+extern const double tmpl_double_sinpi_hi_table[128];
+extern const double tmpl_double_sinpi_lo_table[128];
 extern const float tmpl_float_sinpi_table[128];
 extern const long double tmpl_ldouble_sinpi_table[128];
 

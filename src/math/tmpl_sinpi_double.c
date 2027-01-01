@@ -220,7 +220,9 @@ TMPL_UNSEQUENCED
 {
     /*  We compute using the angle sum formula for sin(pi(r + dr)). Set aside *
      *  four variables for the right-hand side of that equation.              */
-    double cos_pi_r, cos_pi_dr, sin_pi_r, sin_pi_dr;
+    double cos_pi_r_hi, cos_pi_r_lo, cos_pi_dr;
+    double sin_pi_r_hi, sin_pi_r_lo, sin_pi_dr;
+    double cos_pi_r_sin_pi_dr, sin_pi_r_cos_pi_dr;
 
     /*  We will write y = |x| mod 2 = r + dr, and compute sin(pi(r + dr)).    *
      *  r will be an integer multiple of 1 / 128, and sin(pi r) and cos(pi r) *
@@ -359,11 +361,15 @@ TMPL_UNSEQUENCED
     dr = tmpl_Double_Right_Difference(w.r, shifted.r, shifter);
 
     /*  Compute sin(pi y) using the angle sum formula.                        */
-    sin_pi_r = tmpl_double_sinpi_table[index];
-    cos_pi_r = tmpl_double_cospi_table[index];
+    sin_pi_r_hi = tmpl_double_sinpi_hi_table[index];
+    sin_pi_r_lo = tmpl_double_sinpi_lo_table[index];
+    cos_pi_r_hi = tmpl_double_cospi_hi_table[index];
+    cos_pi_r_lo = tmpl_double_cospi_lo_table[index];
     sin_pi_dr = tmpl_Double_SinPi_Remez_Small(dr);
     cos_pi_dr = tmpl_Double_CosPi_Remez_Small(dr);
-    out = cos_pi_r*sin_pi_dr + sin_pi_r*cos_pi_dr;
+    cos_pi_r_sin_pi_dr = cos_pi_r_hi * sin_pi_dr + cos_pi_r_lo * dr;
+    sin_pi_r_cos_pi_dr = sin_pi_r_hi * cos_pi_dr + sin_pi_r_lo;
+    out = cos_pi_r_sin_pi_dr + sin_pi_r_cos_pi_dr;
 
     /*  Negate if necessary. The "negate" Boolean has the answer.             */
     if (negate)
@@ -431,8 +437,8 @@ TMPL_UNSEQUENCED
     ind = TMPL_CAST(128.0*arg, unsigned int);
     dx = arg - 0.0078125*TMPL_CAST(ind, double);
 
-    sx = tmpl_double_sinpi_table[ind];
-    cx = tmpl_double_cospi_table[ind];
+    sx = tmpl_double_sinpi_hi_table[ind];
+    cx = tmpl_double_cospi_hi_table[ind];
     sdx = tmpl_Double_SinPi_Remez_Small(dx);
     cdx = tmpl_Double_CosPi_Remez_Small(dx);
     return sgn_x * (cdx*sx + cx*sdx);

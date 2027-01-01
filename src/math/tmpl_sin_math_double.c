@@ -103,8 +103,8 @@ double tmpl_Double_Sin(double x)
     ind = (unsigned int)(128.0*arg);
     dx = arg - 0.0078125*ind;
 
-    sx = tmpl_double_sinpi_table[ind];
-    cx = tmpl_double_cospi_table[ind];
+    sx = tmpl_double_sinpi_hi_table[ind];
+    cx = tmpl_double_cospi_hi_table[ind];
     sdx = tmpl_Double_SinPi_Maclaurin(dx);
     cdx = tmpl_Double_CosPi_Maclaurin(dx);
     return sgn_x * (cdx*sx + cx*sdx);
